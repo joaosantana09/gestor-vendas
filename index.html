@@ -1,1984 +1,427 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#4f46e5">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Gestor de Vendas</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="Controle produtos, compras, estoque, vendas, clientes, fornecedores e pedidos em um só lugar. Acompanhe lotes, custos e resultados da sua operação.">
+  <title>Gestor de Vendas — Controle inteligente para quem revende</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --ink:#101b2d;--ink-2:#18263b;--ink-3:#253650;--paper:#f7f8f5;--white:#fff;
+      --muted:#667386;--line:#e6e9e5;--lime:#d8f36a;--lime-2:#c5e950;--mint:#eff7df;
+      --blue:#dbe7f6;--coral:#f08a69;--shadow:0 24px 70px rgba(16,27,45,.12);
+      --radius:22px;--max:1180px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}button,input,select{font:inherit}button,a{-webkit-tap-highlight-color:transparent}
+    button{cursor:pointer}::selection{background:var(--lime);color:var(--ink)}
+    .wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#708047}
+    .eyebrow:before{content:"";width:22px;height:2px;background:#a6c83d;border-radius:2px}
+    .section{padding:112px 0}
+    .section-head{max-width:650px;margin-bottom:46px}
+    .section-head h2{font:800 clamp(2.1rem,4vw,3.5rem)/1.08 'Manrope',sans-serif;letter-spacing:-.055em;margin:16px 0}
+    .section-head p{color:var(--muted);font-size:1.06rem;line-height:1.75;margin:0;max-width:570px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:52px;padding:0 21px;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:.92rem;transition:transform .25s,background .25s,box-shadow .25s,border-color .25s}
+    .btn:hover{transform:translateY(-3px)}
+    .btn-primary{background:var(--lime);color:var(--ink);box-shadow:0 8px 24px rgba(197,233,80,.18)}
+    .btn-primary:hover{background:var(--lime-2);box-shadow:0 12px 28px rgba(197,233,80,.28)}
+    .btn-dark{background:var(--ink);color:#fff}.btn-dark:hover{background:var(--ink-3)}
+    .btn-ghost{border-color:rgba(255,255,255,.24);color:#fff;background:rgba(255,255,255,.04)}
+    .btn-ghost:hover{background:rgba(255,255,255,.1)}
+    .arrow{font-size:1.1rem;transition:transform .2s}.btn:hover .arrow{transform:translateX(4px)}
 
-<script>
-/* ==========================================================================
-   CONFIGURAÇÃO DO FIREBASE  ←  COLE AQUI OS SEUS DADOS (Tutorial, Passo 2)
-   Enquanto estiver "COLE_AQUI", o sistema funciona em MODO LOCAL (sem login).
-   ========================================================================== */
-window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAZ9zabSk8sWG6oWsM5ePW1001Z05cajwo",
-  authDomain: "gestor-vendas-8a85b.firebaseapp.com",
-  projectId: "gestor-vendas-8a85b",
-  storageBucket: "gestor-vendas-8a85b.firebasestorage.app",
-  messagingSenderId: "627629824182",
-  appId: "1:627629824182:web:334800b62ed1719f49ae17"
-};
+    /* Navegação */
+    .site-header{position:sticky;top:0;z-index:50;background:rgba(247,248,245,.88);backdrop-filter:blur(18px);border-bottom:1px solid rgba(16,27,45,.07)}
+    .nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:inline-flex;align-items:center;gap:11px;font:800 1rem 'Manrope',sans-serif;letter-spacing:-.03em;white-space:nowrap}
+    .brand-mark{width:37px;height:37px;border-radius:12px;background:var(--ink);display:grid;place-items:center;color:var(--lime);font:800 1rem 'Manrope';box-shadow:0 5px 12px rgba(16,27,45,.15)}
+    .brand span:last-child small{display:block;color:#829078;font:700 .57rem 'DM Sans';letter-spacing:.17em;text-transform:uppercase;margin-top:1px}
+    .nav-links{display:flex;align-items:center;gap:31px;color:#566274;font-size:.88rem;font-weight:600}
+    .nav-links a{transition:color .2s}.nav-links a:hover{color:var(--ink)}
+    .nav-actions{display:flex;align-items:center;gap:12px}.nav-actions .btn{min-height:43px;padding-inline:18px;font-size:.82rem}
+    .menu-toggle{width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:13px;display:none;place-items:center;color:var(--ink)}
+    .menu-toggle svg{width:21px;height:21px}
 
-/* Tema salvo neste aparelho (aplicado antes de desenhar a página) */
-(function () {
-  let t = null;
-  try { t = localStorage.getItem('gestorTema'); } catch (e) {}
-  if (!t) t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'escuro' : 'claro';
-  document.documentElement.dataset.tema = t;
-})();
-</script>
+    /* Hero */
+    .hero{position:relative;overflow:hidden;background:var(--ink);color:white;padding:78px 0 95px;isolation:isolate}
+    .hero:before{content:"";position:absolute;z-index:-1;width:680px;height:680px;border-radius:50%;right:-180px;top:-280px;background:radial-gradient(circle,rgba(216,243,106,.16),rgba(216,243,106,0) 68%)}
+    .hero:after{content:"";position:absolute;z-index:-1;width:520px;height:520px;border:1px solid rgba(255,255,255,.07);border-radius:50%;right:1%;bottom:-410px;box-shadow:0 0 0 60px rgba(255,255,255,.018),0 0 0 120px rgba(255,255,255,.014)}
+    .hero-grid{display:grid;grid-template-columns:.94fr 1.06fr;align-items:center;gap:50px}
+    .hero .eyebrow{color:var(--lime)}.hero .eyebrow:before{background:var(--lime)}
+    .hero h1{font:800 clamp(2.8rem,5.6vw,5.15rem)/1.02 'Manrope',sans-serif;letter-spacing:-.07em;margin:22px 0 23px;max-width:650px}
+    .hero h1 em{font-style:normal;color:var(--lime)}
+    .hero-copy{max-width:520px;color:#b8c2ce;font-size:1.08rem;line-height:1.8;margin:0 0 30px}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+    .hero-note{display:flex;align-items:center;gap:10px;color:#aeb9c7;font-size:.78rem;margin-top:22px}
+    .note-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 5px rgba(216,243,106,.11)}
+    .hero-visual{position:relative;min-width:0;perspective:1200px}
+    .dashboard{position:relative;background:#f7f9fc;color:var(--ink);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:15px;box-shadow:0 32px 90px rgba(0,0,0,.34);transform:rotateY(-7deg) rotateX(2deg);animation:float 7s ease-in-out infinite}
+    .dash-top{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 15px;border-bottom:1px solid #e8edf2}
+    .dash-brand{font:800 .76rem 'Manrope';display:flex;align-items:center;gap:8px}.dash-brand i{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:var(--ink);color:var(--lime);font-style:normal;font-size:.65rem}
+    .dash-user{display:flex;align-items:center;gap:7px;color:#8591a0;font-size:.58rem}.avatar{width:23px;height:23px;border-radius:50%;background:#dfe9cc;display:grid;place-items:center;color:#53652b;font-size:.6rem;font-weight:800}
+    .dash-title{display:flex;justify-content:space-between;align-items:end;margin:16px 3px 12px}.dash-title strong{font:800 1rem 'Manrope'}.dash-title span{font-size:.6rem;color:#8290a0}
+    .dash-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .dash-kpi{background:#fff;border:1px solid #edf0f3;border-radius:11px;padding:12px 11px;min-width:0}
+    .dash-kpi small{display:block;color:#8591a0;font-size:.54rem;margin-bottom:7px}.dash-kpi b{font:800 clamp(.8rem,1.45vw,1.15rem) 'Manrope';letter-spacing:-.04em}.dash-kpi em{display:block;font-style:normal;color:#4d9b69;font-size:.53rem;margin-top:5px}
+    .dash-lower{display:grid;grid-template-columns:1.45fr .85fr;gap:9px;margin-top:9px}
+    .chart-card,.stock-card{background:#fff;border:1px solid #edf0f3;border-radius:11px;padding:12px;min-width:0}
+    .mini-card-title{display:flex;justify-content:space-between;align-items:center;font-size:.63rem;font-weight:800}.mini-card-title span{font-size:.52rem;color:#94a0ad;font-weight:500}
+    .chart{height:115px;display:flex;align-items:end;gap:8px;padding:14px 4px 0;border-bottom:1px solid #eef1f4;position:relative}
+    .chart:before,.chart:after{content:"";position:absolute;left:0;right:0;border-top:1px dashed #edf0f3}.chart:before{top:33%}.chart:after{top:66%}
+    .bar{flex:1;min-width:5px;border-radius:5px 5px 2px 2px;background:#dce8c5;position:relative;z-index:1;transform-origin:bottom;animation:grow 1.3s cubic-bezier(.2,.8,.2,1) both}
+    .bar:nth-child(2n){background:#c9dc9e}.bar:nth-child(3n){background:#a9c66b}.bar:last-child{background:var(--ink)}
+    .chart-labels{display:flex;justify-content:space-between;color:#a0aab5;font-size:.48rem;margin-top:7px}
+    .stock-list{display:grid;gap:11px;margin-top:14px}.stock-row{display:flex;align-items:center;gap:7px}.stock-icon{width:24px;height:24px;border-radius:7px;background:#eff3e8;display:grid;place-items:center;font-size:.7rem;flex:none}.stock-meta{flex:1;min-width:0}.stock-meta b{display:block;font-size:.52rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stock-meta small{display:block;font-size:.47rem;color:#9ba5b0;margin-top:2px}.stock-pill{font-size:.48rem;color:#52845b;background:#edf6e8;border-radius:20px;padding:3px 5px}
+    .floating-tag{position:absolute;background:#fff;color:var(--ink);border-radius:13px;padding:10px 13px;box-shadow:0 14px 35px rgba(0,0,0,.2);font-size:.64rem;animation:float 5.5s ease-in-out infinite}.floating-tag b{display:block;font:800 .96rem 'Manrope';margin-top:3px}.floating-tag.profit{left:-27px;bottom:30px}.floating-tag.sync{right:-18px;top:26px;animation-delay:-2s}.tag-icon{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;background:#edf6d5;color:#526d17;margin-right:5px}
+    .hero-foot{display:flex;align-items:center;gap:18px;margin-top:34px;color:#8190a1;font-size:.71rem}.hero-foot span{display:flex;align-items:center;gap:7px}.hero-foot span:before{content:"✓";color:var(--lime);font-weight:800}
 
-<style>
-  :root {
-    --pri:#4f46e5; --pri2:#7c3aed; --link:#4f46e5; --verde:#15803d; --vermelho:#b91c1c; --laranja:#d97706;
-    --fundo:#f4f5fb; --card:#ffffff; --texto:#1f2937; --texto2:#555; --borda:#d1d5db; --linha:#f0f0f0;
-    --th:#f9fafb; --hover:#f5f5ff; --destaque:#eef2ff; --aviso:#fef3c7; --input:#ffffff;
-    --sombra:0 1px 4px rgba(0,0,0,.06);
-    --ok-bg:#dcfce7; --ok-tx:#166534; --bx-bg:#fee2e2; --bx-tx:#991b1b;
-    --wn-bg:#fef3c7; --wn-tx:#92400e; --cr-bg:#e0e7ff; --cr-tx:#3730a3;
-  }
-  html[data-tema="escuro"] {
-    color-scheme:dark;
-    --link:#a5b4fc; --verde:#4ade80; --vermelho:#f87171; --laranja:#f59e0b;
-    --fundo:#0b1120; --card:#161f33; --texto:#e5e7eb; --texto2:#9ca3af; --borda:#334155; --linha:#243047;
-    --th:#1c2740; --hover:#1f2a44; --destaque:#1e2a4a; --aviso:#3a2e10; --input:#0f172a;
-    --sombra:0 1px 4px rgba(0,0,0,.45);
-    --ok-bg:#14532d; --ok-tx:#bbf7d0; --bx-bg:#7f1d1d; --bx-tx:#fecaca;
-    --wn-bg:#78350f; --wn-tx:#fde68a; --cr-bg:#312e81; --cr-tx:#c7d2fe;
-  }
-  * { box-sizing:border-box; font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif; }
-  body { margin:0; background:var(--fundo); color:var(--texto); transition:background .2s,color .2s; }
-  a { color:var(--link); }
-  hr { border:none; border-top:1px solid var(--borda); }
+    /* Credibilidade / promessa */
+    .proof-strip{background:#fff;border-bottom:1px solid var(--line)}
+    .proof-inner{min-height:104px;display:flex;align-items:center;justify-content:space-between;gap:25px}
+    .proof-label{color:#909aa5;font-size:.75rem;max-width:155px;line-height:1.5}
+    .proof-item{display:flex;align-items:center;gap:10px;color:#4d5a69;font:700 .84rem 'Manrope'}
+    .proof-icon{width:34px;height:34px;border-radius:10px;background:#f0f4e6;color:#718d28;display:grid;place-items:center}
+    .proof-icon svg{width:17px;height:17px}
 
-  /* Telas de carregamento e login */
-  .tela-centro { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
-    background:linear-gradient(135deg,var(--pri),var(--pri2)); }
-  .caixa { background:var(--card); border-radius:16px; padding:28px; width:100%; max-width:400px;
-    box-shadow:0 10px 30px rgba(0,0,0,.25); text-align:center; }
-  .caixa.login { text-align:left; display:flex; flex-direction:column; gap:10px; }
-  .caixa h1 { margin:0 0 4px; font-size:1.4rem; text-align:center; }
-  .login-links { display:flex; justify-content:space-between; font-size:.85rem; }
-  .spinner { width:40px; height:40px; border:4px solid var(--borda); border-top-color:var(--pri);
-    border-radius:50%; animation:gira 1s linear infinite; margin:0 auto 12px; }
-  @keyframes gira { to { transform:rotate(360deg); } }
+    /* Features */
+    .features{background:var(--paper)}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .feature-card{position:relative;overflow:hidden;min-height:230px;padding:27px;background:#fff;border:1px solid var(--line);border-radius:19px;transition:transform .3s,box-shadow .3s,border-color .3s}
+    .feature-card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:#d7dfc8}
+    .feature-icon{width:46px;height:46px;border-radius:14px;background:#f0f5e5;color:#627d22;display:grid;place-items:center;margin-bottom:23px}
+    .feature-icon svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .feature-card h3{font:800 1.08rem 'Manrope';letter-spacing:-.03em;margin:0 0 9px}
+    .feature-card p{font-size:.9rem;line-height:1.7;color:var(--muted);margin:0;max-width:330px}
+    .feature-num{position:absolute;right:22px;top:22px;color:#dce3d7;font:800 .78rem 'Manrope'}
 
-  header { background:linear-gradient(135deg,var(--pri),var(--pri2)); color:#fff; padding:14px 20px;
-    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
-  header h1 { margin:0; font-size:1.35rem; }
-  header small { opacity:.9; }
-  .header-info { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .chip { background:rgba(255,255,255,.18); color:#fff; padding:6px 12px; border-radius:20px; font-size:.8rem; }
-  button.chip { border:none; cursor:pointer; font-size:.85rem; }
-  button.chip:hover { background:rgba(255,255,255,.3); }
+    /* Workflow */
+    .workflow{background:#edf1e8;position:relative;overflow:hidden}
+    .workflow-grid{display:grid;grid-template-columns:.82fr 1.18fr;gap:80px;align-items:center}
+    .workflow-copy h2{font:800 clamp(2.2rem,4vw,3.45rem)/1.08 'Manrope';letter-spacing:-.06em;margin:17px 0}
+    .workflow-copy p{color:#667363;line-height:1.8;font-size:1rem;max-width:430px}
+    .workflow-copy .btn{margin-top:18px}
+    .steps{display:grid;gap:13px;position:relative}
+    .steps:before{content:"";position:absolute;left:25px;top:34px;bottom:34px;border-left:1px dashed #b6c39c}
+    .step{position:relative;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:18px;background:rgba(255,255,255,.82);border:1px solid rgba(136,157,99,.2);padding:19px 21px;border-radius:16px;transition:transform .25s,background .25s}
+    .step:hover{transform:translateX(5px);background:#fff}
+    .step-number{position:relative;z-index:1;width:52px;height:52px;border-radius:16px;background:var(--ink);color:var(--lime);display:grid;place-items:center;font:800 1rem 'Manrope'}
+    .step h3{font:800 .98rem 'Manrope';margin:0 0 5px}.step p{font-size:.82rem;line-height:1.55;color:#718071;margin:0}.step-arrow{color:#a0ae8a;font-size:1.25rem}
 
-  nav { display:flex; flex-wrap:wrap; gap:4px; background:var(--card); padding:8px 12px;
-    border-bottom:1px solid var(--borda); position:sticky; top:0; z-index:20; box-shadow:var(--sombra); }
-  nav button { border:none; background:none; padding:8px 14px; border-radius:8px; cursor:pointer;
-    font-size:.95rem; color:var(--texto); }
-  nav button:hover { background:var(--destaque); }
-  nav button.ativo { background:var(--pri); color:#fff; }
+    /* Calculadora */
+    .calculator{background:var(--ink);color:#fff;position:relative;overflow:hidden}
+    .calculator:before{content:"";position:absolute;width:500px;height:500px;border-radius:50%;left:-280px;bottom:-300px;background:radial-gradient(circle,rgba(216,243,106,.13),transparent 70%)}
+    .calculator .eyebrow{color:var(--lime)}.calculator .eyebrow:before{background:var(--lime)}
+    .calculator .section-head p{color:#aeb9c7}
+    .calc-shell{position:relative;display:grid;grid-template-columns:1.12fr .88fr;background:#fff;color:var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 28px 80px rgba(0,0,0,.2)}
+    .calc-form{padding:32px}.calc-result{background:#f0f4e7;padding:34px;display:flex;flex-direction:column;justify-content:space-between}
+    .calc-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}.calc-heading h3{font:800 1.12rem 'Manrope';margin:0}.demo-badge{font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:#657c2c;background:#eaf2d5;padding:7px 10px;border-radius:30px;white-space:nowrap}
+    .calc-fields{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.usd-only[hidden]{display:none}.field.full{grid-column:1/-1}.field label{font-size:.76rem;font-weight:700;color:#536071}.field input,.field select{height:45px;width:100%;border:1px solid #dfe5e8;border-radius:10px;padding:0 12px;background:#fff;color:var(--ink);outline:none;transition:border .2s,box-shadow .2s}.field input:focus,.field select:focus{border-color:#a7c74c;box-shadow:0 0 0 3px rgba(197,233,80,.23)}
+    .input-with-prefix{position:relative}.input-with-prefix span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.8rem;color:#8993a0;pointer-events:none}.input-with-prefix input{padding-left:37px}
+    .calc-helper{margin-top:18px;color:#909aa5;font-size:.7rem;line-height:1.6}
+    .result-label{font-size:.72rem;color:#72805b;font-weight:700;letter-spacing:.09em;text-transform:uppercase}.result-value{font:800 clamp(2.5rem,5vw,4.1rem)/1 'Manrope';letter-spacing:-.07em;margin:12px 0 8px;color:#243719}.result-sub{color:#6d795c;font-size:.82rem;line-height:1.6}
+    .result-divider{border:0;border-top:1px solid #dbe4c9;margin:28px 0 20px}.result-stats{display:grid;grid-template-columns:1fr 1fr;gap:15px}.result-stat span{display:block;font-size:.7rem;color:#778269;margin-bottom:6px}.result-stat strong{font:800 1.18rem 'Manrope';letter-spacing:-.04em}.result-foot{margin-top:23px;font-size:.68rem;color:#7f8c70;line-height:1.6}
 
-  main { max-width:1350px; margin:auto; padding:16px; }
-  .aba { display:none; } .aba.ativa { display:block; }
-  .card { background:var(--card); border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:var(--sombra); }
-  .card h2 { margin-top:0; font-size:1.1rem; }
-  .card.editando { outline:3px solid var(--laranja); }
-  .topo-secao { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
-  .topo-secao h2 { margin:0; font-size:1.1rem; }
+    /* Analytics preview */
+    .insights{background:#fff}
+    .insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:58px;align-items:center}
+    .insight-text h2{font:800 clamp(2.15rem,4vw,3.45rem)/1.08 'Manrope';letter-spacing:-.06em;margin:17px 0}
+    .insight-text p{color:var(--muted);font-size:1rem;line-height:1.8;max-width:470px}
+    .insight-list{display:grid;gap:13px;margin:27px 0 30px;padding:0;list-style:none}
+    .insight-list li{display:flex;align-items:flex-start;gap:11px;color:#4f5c6b;font-size:.9rem;line-height:1.55}
+    .check{flex:none;width:21px;height:21px;border-radius:7px;background:#eff6dc;color:#6d8b25;display:grid;place-items:center;font-size:.76rem;font-weight:900;margin-top:1px}
+    .insight-visual{background:#f4f6f1;border-radius:22px;padding:22px;position:relative;overflow:hidden}
+    .report-card{background:#fff;border:1px solid #e9ede6;border-radius:15px;padding:21px;box-shadow:0 12px 35px rgba(31,51,21,.06)}
+    .report-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.report-top b{font:800 .9rem 'Manrope'}.report-top span{font-size:.65rem;color:#8a9685;background:#f2f5ed;padding:6px 9px;border-radius:20px}
+    .report-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.report-metric{background:#f8faf6;border-radius:11px;padding:13px}.report-metric small{display:block;color:#8d988a;font-size:.62rem;margin-bottom:7px}.report-metric strong{font:800 1.14rem 'Manrope'}.report-metric em{font-style:normal;display:block;color:#5e8d47;font-size:.6rem;margin-top:5px}
+    .report-bars{margin-top:19px}.report-bars-title{font-size:.72rem;font-weight:800;margin-bottom:14px}.report-bar-row{display:grid;grid-template-columns:85px 1fr 48px;align-items:center;gap:9px;margin:12px 0;font-size:.62rem;color:#748071}.report-bar-bg{height:8px;border-radius:10px;background:#eef2e9;overflow:hidden}.report-bar-fill{height:100%;border-radius:10px;background:#a7c85a;transform-origin:left;animation:barIn 1.1s both}.report-bar-row:nth-child(3) .report-bar-fill{background:#6f8c3a}.report-bar-row:nth-child(4) .report-bar-fill{background:#c8dba2}
+    .insight-note{display:flex;gap:9px;align-items:center;margin-top:15px;color:#899586;font-size:.65rem}.insight-note:before{content:"i";width:17px;height:17px;border:1px solid #b3c39f;border-radius:50%;display:grid;place-items:center;font-weight:800}
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
-  label, .campo { display:flex; flex-direction:column; font-size:.85rem; gap:4px; }
-  label.check { flex-direction:row; align-items:center; gap:8px; }
-  label.check input { width:auto; }
-  input, select, textarea { padding:8px; border:1px solid var(--borda); border-radius:8px; font-size:.95rem;
-    width:100%; background:var(--input); color:var(--texto); }
-  input:focus, select:focus, textarea:focus { outline:2px solid #818cf8; border-color:var(--pri); }
-  .linha { display:flex; gap:6px; } .linha input { flex:1; }
-  .busca { max-width:340px; }
+    /* FAQ + CTA */
+    .faq{background:var(--paper)}.faq-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:70px;align-items:start}
+    .faq-intro h2{font:800 clamp(2.1rem,4vw,3.2rem)/1.1 'Manrope';letter-spacing:-.06em;margin:17px 0}.faq-intro p{color:var(--muted);line-height:1.7;font-size:.96rem}
+    .faq-list{border-top:1px solid #dfe4dd}.faq-item{border-bottom:1px solid #dfe4dd}.faq-question{width:100%;border:0;background:none;padding:22px 0;display:flex;justify-content:space-between;align-items:center;gap:20px;text-align:left;color:var(--ink);font:800 .95rem 'Manrope'}.faq-plus{width:28px;height:28px;border-radius:50%;background:#e9efdf;display:grid;place-items:center;flex:none;font-size:1.15rem;transition:transform .25s,background .25s}.faq-answer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s}.faq-answer>div{overflow:hidden}.faq-answer p{margin:0;padding:0 40px 0 0;color:#6e7a6e;line-height:1.7;font-size:.87rem}.faq-item.open .faq-answer{grid-template-rows:1fr}.faq-item.open .faq-answer p{padding-bottom:21px}.faq-item.open .faq-plus{transform:rotate(45deg);background:var(--lime)}
+    .closing{padding:0 0 100px;background:var(--paper)}
+    .closing-card{position:relative;overflow:hidden;border-radius:25px;background:var(--lime);padding:56px 60px;display:flex;align-items:center;justify-content:space-between;gap:34px}
+    .closing-card:after{content:"GV";position:absolute;right:27%;top:-89px;color:rgba(16,27,45,.055);font:800 17rem 'Manrope';letter-spacing:-.12em;pointer-events:none}
+    .closing-copy{position:relative;z-index:1;max-width:610px}.closing-copy .eyebrow{color:#657d29}.closing-copy .eyebrow:before{background:#657d29}.closing-copy h2{font:800 clamp(2rem,4vw,3.5rem)/1.05 'Manrope';letter-spacing:-.065em;margin:15px 0 10px}.closing-copy p{margin:0;color:#52652b;line-height:1.6;font-size:.95rem}.closing-card .btn{position:relative;z-index:1;flex:none;background:var(--ink);color:white}.closing-card .btn:hover{background:#253650}
+    footer{background:var(--ink);color:#fff;padding:35px 0}.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:25px}.footer-copy{color:#8492a2;font-size:.74rem;line-height:1.7}.footer-links{display:flex;gap:22px;color:#b7c2cd;font-size:.76rem}.footer-links a:hover{color:var(--lime)}
 
-  .btn { background:var(--pri); color:#fff; border:none; padding:10px 16px; border-radius:8px;
-    cursor:pointer; margin-top:10px; font-size:.9rem; }
-  .btn:hover { filter:brightness(1.1); }
-  .btn.largo { width:100%; margin-top:4px; }
-  .btn.sec { background:#6b7280; }
-  .btn.google { background:#fff; color:#1f2937; border:1px solid #d1d5db; }
-  .btn.mini { margin:0; padding:6px 10px; font-size:.8rem; }
-  .btn.del { background:#dc2626; padding:4px 8px; margin:0; font-size:.8rem; }
-  .btn.edit { background:#d97706; padding:4px 8px; margin:0 4px 0 0; font-size:.8rem; }
-  .btn.ok { background:#16a34a; padding:4px 8px; margin:0 4px 0 0; font-size:.8rem; }
-  .btn.dup { background:#0891b2; padding:4px 8px; margin:0 4px 0 0; font-size:.8rem; }
+    /* Motion / states */
+    .reveal{opacity:0;transform:translateY(24px);transition:opacity .75s ease,transform .75s cubic-bezier(.2,.7,.2,1)}.reveal.visible{opacity:1;transform:none}
+    .delay-1{transition-delay:.1s}.delay-2{transition-delay:.2s}.delay-3{transition-delay:.3s}
+    @keyframes float{0%,100%{transform:translateY(0) rotateY(-7deg) rotateX(2deg)}50%{transform:translateY(-12px) rotateY(-5deg) rotateX(1deg)}}
+    @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+    @keyframes barIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @media (prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
 
-  .tabela { overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; font-size:.87rem; }
-  th, td { padding:8px; border-bottom:1px solid var(--linha); text-align:left; white-space:nowrap; }
-  th { background:var(--th); }
-  tbody tr:hover { background:var(--hover); }
-  tfoot td { font-weight:bold; background:var(--th); }
-  td a { text-decoration:none; }
-
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
-  .kpi { background:var(--card); border-radius:12px; padding:14px; box-shadow:var(--sombra); border-left:4px solid var(--pri); }
-  .kpi span { font-size:.8rem; color:var(--texto2); }
-  .kpi strong { display:block; font-size:1.35rem; margin-top:4px; }
-
-  .pos { color:var(--verde); } .neg { color:var(--vermelho); }
-  .resultado { margin-top:12px; padding:12px; background:var(--destaque); border-radius:8px; line-height:1.8; }
-  .aviso { background:var(--aviso); padding:8px 10px; border-radius:8px; margin-top:8px; font-size:.85rem; }
-  .vazio { color:var(--texto2); font-style:italic; padding:10px; }
-  .dica { font-size:.85rem; color:var(--texto2); margin-top:0; }
-  .dica.erro { color:var(--vermelho); } .dica.ok { color:var(--verde); }
-
-  .tag { padding:2px 8px; border-radius:10px; font-size:.75rem; font-weight:bold; }
-  .tag.ok { background:var(--ok-bg); color:var(--ok-tx); }
-  .tag.baixo { background:var(--bx-bg); color:var(--bx-tx); }
-  .tag.warn { background:var(--wn-bg); color:var(--wn-tx); }
-  .tag.cor { background:var(--cr-bg); color:var(--cr-tx); }
-
-  .banner { background:var(--destaque); border-left:4px solid var(--pri); padding:12px 40px 12px 14px;
-    border-radius:8px; margin-bottom:16px; font-size:.9rem; position:relative; line-height:1.5; }
-  .banner button { position:absolute; top:8px; right:8px; border:none; background:none;
-    color:var(--texto); cursor:pointer; font-size:1rem; }
-
-  .barra { background:var(--linha); border-radius:6px; height:10px; min-width:120px; overflow:hidden; }
-  .barra span { display:block; height:100%; }
-  .b-pos { background:#22c55e; } .b-neg { background:#ef4444; }
-
-  /* Campo de busca de produtos (digite a primeira letra) */
-  .combo { position:relative; }
-  .combo input { padding-right:28px; }
-  .combo::after { content:'▾'; position:absolute; right:10px; top:50%; transform:translateY(-50%);
-    pointer-events:none; color:var(--texto2); }
-  .combo-lista { display:none; position:absolute; left:0; right:0; top:100%; margin-top:2px; max-height:280px;
-    overflow-y:auto; background:var(--card); border:1px solid var(--borda); border-radius:8px;
-    box-shadow:0 8px 20px rgba(0,0,0,.22); z-index:40; }
-  .combo-lista.aberta { display:block; }
-  .combo-item { padding:8px 10px; cursor:pointer; font-size:.9rem; }
-  .combo-item:hover, .combo-item.ativo { background:var(--destaque); }
-  .combo-item b { color:var(--link); }
-  .combo-grupo { padding:6px 10px 2px; font-size:.72rem; color:var(--texto2); text-transform:uppercase;
-    border-top:1px solid var(--linha); }
-  .combo-vazio { padding:8px 10px; color:var(--texto2); font-style:italic; font-size:.9rem; }
-
-  @media (max-width:600px) {
-    header h1 { font-size:1.1rem; }
-    nav button { padding:6px 10px; font-size:.85rem; }
-    main { padding:10px; }
-  }
-</style>
+    @media(max-width:1000px){
+      .hero-grid{grid-template-columns:1fr;gap:55px}.hero-copy{max-width:650px}.hero-visual{max-width:690px;margin-inline:auto;width:100%}
+      .workflow-grid{gap:45px}.insight-grid{gap:35px}.faq-grid{gap:42px}
+    }
+    @media(max-width:760px){
+      .wrap{width:min(var(--max),calc(100% - 36px))}.section{padding:82px 0}.nav{height:69px}.menu-toggle{display:grid}.nav-actions>.btn{display:none}
+      .nav-links{position:absolute;left:18px;right:18px;top:77px;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:8px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(-8px);transition:.22s}
+      .nav-links.open{opacity:1;visibility:visible;transform:none}.nav-links a{padding:14px 4px;border-bottom:1px solid #f0f2ef}.nav-links a:last-child{border-bottom:0}
+      .hero{padding:65px 0 72px}.hero h1{font-size:clamp(2.8rem,11vw,4.35rem)}.hero-copy{font-size:1rem}.hero-actions .btn{flex:1}.hero-foot{flex-wrap:wrap;gap:11px 17px}
+      .proof-inner{padding:25px 0;display:grid;grid-template-columns:1fr 1fr;gap:18px}.proof-label{grid-column:1/-1;max-width:none}.proof-item{font-size:.75rem}
+      .feature-grid{grid-template-columns:repeat(2,1fr)}.feature-card{padding:22px;min-height:220px}
+      .workflow-grid{grid-template-columns:1fr;gap:35px}.workflow-copy{max-width:600px}.step{grid-template-columns:47px 1fr auto;padding:16px;gap:13px}.step-number{width:47px;height:47px}
+      .calc-shell{grid-template-columns:1fr}.calc-form{padding:25px}.calc-result{padding:27px}.result-value{font-size:3.2rem}
+      .insight-grid{grid-template-columns:1fr}.insight-visual{max-width:590px;width:100%;margin-inline:auto}
+      .faq-grid{grid-template-columns:1fr;gap:25px}.faq-intro{max-width:600px}.closing-card{padding:40px 30px;align-items:flex-start;flex-direction:column}.closing-card:after{right:-5%;top:5px;font-size:10rem}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}
+    }
+    @media(max-width:480px){
+      .wrap{width:calc(100% - 30px)}.hero{padding-top:54px}.hero h1{font-size:2.72rem}.hero-actions{flex-direction:column}.hero-actions .btn{width:100%}
+      .dashboard{padding:10px;border-radius:15px;transform:none;animation:none}.dash-kpis{gap:5px}.dash-kpi{padding:9px 7px}.dash-kpi small{font-size:.47rem}.dash-kpi b{font-size:.78rem}.dash-lower{grid-template-columns:1.2fr .8fr;gap:5px}.chart-card,.stock-card{padding:9px}.chart{height:88px;gap:5px}.stock-list{gap:8px}.stock-icon{width:20px;height:20px}.stock-meta b{font-size:.45rem}.stock-meta small{font-size:.4rem}.stock-pill{font-size:.4rem}.floating-tag{padding:8px 10px;font-size:.55rem}.floating-tag.profit{left:-6px;bottom:-16px}.floating-tag.sync{right:-4px;top:-20px}.hero-visual{margin-top:5px}
+      .feature-grid{grid-template-columns:1fr}.feature-card{min-height:auto}.feature-icon{margin-bottom:17px}.proof-inner{gap:14px}.proof-item{font-size:.69rem;gap:7px}.proof-icon{width:29px;height:29px}
+      .step{grid-template-columns:42px 1fr;gap:12px}.step-number{width:42px;height:42px;border-radius:13px}.step-arrow{display:none}.calc-form{padding:21px 17px}.calc-result{padding:24px 20px}.calc-fields{gap:12px}.field label{font-size:.7rem}.field input,.field select{height:42px;padding-inline:9px;font-size:.85rem}.input-with-prefix input{padding-left:33px}.calc-heading{align-items:flex-start;flex-direction:column;gap:8px}.result-stats{gap:10px}.result-stat strong{font-size:1.05rem}.insight-visual{padding:12px}.report-card{padding:15px}.report-bar-row{grid-template-columns:65px 1fr 40px;gap:7px}.closing-card{padding:34px 23px}.footer-links{gap:14px}
+    }
+  </style>
 </head>
 <body>
-
-<!-- ============ CARREGANDO ============ -->
-<div id="telaCarregando" class="tela-centro">
-  <div class="caixa">
-    <div class="spinner" id="carregandoSpinner"></div>
-    <p id="msgCarregando">Carregando...</p>
-    <button class="btn" id="btnTentar" style="display:none" onclick="location.reload()">Tentar novamente</button>
-    <button class="btn sec" id="btnSairErro" style="display:none" onclick="sair()">Sair da conta</button>
-  </div>
-</div>
-
-<!-- ============ LOGIN ============ -->
-<div id="telaLogin" class="tela-centro" style="display:none">
-  <div class="caixa login">
-    <h1>🛍️ Gestor de Vendas</h1>
-    <p class="dica" style="text-align:center">Entre para acessar seus dados em qualquer computador ou celular.</p>
-    <label>E-mail<input type="email" id="lgEmail" autocomplete="username" placeholder="voce@email.com"></label>
-    <label>Senha<input type="password" id="lgSenha" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></label>
-    <button class="btn largo" onclick="fazerLogin('entrar')">Entrar</button>
-    <button class="btn largo google" onclick="fazerLogin('google')">🔵 Entrar com Google</button>
-    <div class="login-links">
-      <a href="#" onclick="fazerLogin('criar'); return false">Criar conta</a>
-      <a href="#" onclick="fazerLogin('recuperar'); return false">Esqueci minha senha</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#inicio" aria-label="Gestor de Vendas - início">
+        <span class="brand-mark">GV</span><span>Gestor de Vendas<small>Controle inteligente</small></span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Navegação principal">
+        <a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#calculadora">Calculadora</a><a href="#duvidas">Dúvidas</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-dark" href="app.html">Acessar sistema <span class="arrow">↗</span></a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="navLinks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
     </div>
-    <div id="lgMsg" class="dica"></div>
-    <button class="btn mini sec" style="align-self:center" onclick="alternarTema()">🌓 Alternar tema</button>
-  </div>
-</div>
-
-<!-- ============ SISTEMA ============ -->
-<div id="app" style="display:none">
-<header>
-  <div>
-    <h1>🛍️ Gestor de Vendas</h1>
-    <small>Compras, estoque, vendas e lucro · Produtos nacionais e importados</small>
-  </div>
-  <div class="header-info">
-    <div class="chip" id="cotacaoInfo">⏳ Buscando cotação...</div>
-    <button class="chip" onclick="buscarCotacao()" title="Atualizar cotação agora">🔄</button>
-    <div class="chip" id="statusSalvo">💾</div>
-    <button class="chip" id="btnTema" onclick="alternarTema()" title="Alternar tema claro/escuro">🌙</button>
-    <div class="chip" id="usuarioInfo"></div>
-    <button class="chip" id="btnSair" onclick="sair()" style="display:none">🚪 Sair</button>
-  </div>
-</header>
-
-<nav>
-  <button data-aba="painel" class="ativo">📊 Painel</button>
-  <button data-aba="calc">🧮 Calculadora</button>
-  <button data-aba="produtos">📦 Produtos</button>
-  <button data-aba="compras">🛒 Compras</button>
-  <button data-aba="vendas">💰 Vendas</button>
-  <button data-aba="balanco">📈 Balanço</button>
-  <button data-aba="config">⚙️ Configurações</button>
-</nav>
-
-<datalist id="listaClientes"></datalist>
-<datalist id="listaCores"></datalist>
-<datalist id="listaProdutosNomes"></datalist>
-
-<main>
-<div id="avisoTopo"></div>
-
-<!-- ============ PAINEL ============ -->
-<section id="painel" class="aba ativa">
-  <div class="topo-secao">
-    <h2>📊 Resumo geral</h2>
-    <button class="btn mini sec" id="btnOcultar" onclick="alternarOcultar()">🙈 Ocultar valores</button>
-  </div>
-  <div class="kpis" id="kpis"></div>
-  <div class="card">
-    <h2>🏆 Produtos mais lucrativos</h2>
-    <div class="tabela" id="topProdutos"></div>
-  </div>
-  <div class="card">
-    <h2>🚚 Entregas pendentes</h2>
-    <div class="tabela" id="entregasPendentes"></div>
-  </div>
-  <div class="card">
-    <h2>⚠️ Estoque no mínimo ou abaixo</h2>
-    <div class="tabela" id="estoqueBaixo"></div>
-  </div>
-</section>
-
-<!-- ============ CALCULADORA ============ -->
-<section id="calc" class="aba">
-  <div class="card">
-    <h2>🧮 Calculadora de custo e lucro</h2>
-    <p class="dica">Compare o custo de compra (no Brasil ou no exterior) com o preço de venda.</p>
-    <div class="grid">
-      <label>Produto (opcional)<input id="cNome" list="listaProdutosNomes" placeholder="Digite ou escolha"></label>
-      <label>Origem da compra
-        <select id="cMoeda">
-          <option value="BRL">🇧🇷 Brasil (R$)</option>
-          <option value="USD">🌎 Paraguai / Exterior (US$)</option>
-        </select>
-      </label>
-      <label><span id="cPrecoLbl">Preço de compra por unidade (R$)</span><input type="number" step="0.01" id="cPreco"></label>
-      <label>Quantidade<input type="number" min="1" id="cQtd" value="1"></label>
-      <label class="so-usd-c">Câmbio (R$ por US$)
-        <div class="linha"><input type="number" step="0.01" id="cCambio">
-          <button type="button" class="btn mini" onclick="usarCotacao('cCambio')">Atual</button></div>
-      </label>
-      <label class="so-usd-c">IOF do cartão (%)<input type="number" step="0.01" id="cIof"></label>
-      <label class="so-usd-c">Imposto de importação (%)<input type="number" step="0.01" id="cImp"></label>
-      <label>Outros custos por unidade (R$)<input type="number" step="0.01" id="cExtra" value="0"></label>
-      <label>Preço de venda (R$)<input type="number" step="0.01" id="cBr"></label>
-      <label>Taxa do canal de venda (%)<input type="number" step="0.01" id="cTaxa"></label>
-      <label>Frete/embalagem por unidade (R$)<input type="number" step="0.01" id="cFrete" value="0"></label>
-    </div>
-    <button class="btn" onclick="calcular()">Calcular</button>
-    <button class="btn sec" onclick="limparCalc()">Limpar</button>
-    <div id="cResultado"></div>
-  </div>
-</section>
-
-<!-- ============ PRODUTOS ============ -->
-<section id="produtos" class="aba">
-  <div class="card" id="cardProduto">
-    <h2 id="tituloProduto">📦 Cadastrar produto</h2>
-    <div class="grid">
-      <label>Nome do produto *<input id="pNome" placeholder="Ex.: Apple iPhone 16 128 GB"></label>
-      <label>Categoria<select id="pCat"></select></label>
-      <label>Preço de venda de referência (R$)<input type="number" step="0.01" id="pPreco"></label>
-      <label>Estoque mínimo (unidades)<input type="number" min="0" id="pMin" value="2"
-        title="Quando o estoque chegar a esse valor, o produto aparece no alerta de reposição. Use 0 para não alertar."></label>
-    </div>
-    <label style="margin-top:10px">Descrição completa
-      <textarea id="pDesc" rows="2" placeholder="Modelo, capacidade, versão, o que vem na caixa..."></textarea>
-    </label>
-    <button class="btn" id="btnProduto" onclick="salvarProduto()">Salvar produto</button>
-    <button class="btn sec" id="btnCancelarProduto" style="display:none" onclick="cancelarEdicaoProduto()">Cancelar edição</button>
-  </div>
-  <div class="card">
-    <h2>Lista de produtos</h2>
-    <p class="dica">Os produtos sugeridos têm <b>preços de referência aproximados</b>. Edite conforme o seu mercado.
-      <button class="btn mini sec" onclick="adicionarSugeridos()">➕ Adicionar produtos sugeridos</button></p>
-    <div class="tabela" id="listaProdutos"></div>
-  </div>
-</section>
-
-<!-- ============ COMPRAS ============ -->
-<section id="compras" class="aba">
-  <div class="card" id="cardCompra">
-    <h2 id="tituloCompra">🛒 Registrar compra (entrada no estoque)</h2>
-    <p class="dica">Cada compra vira um <b>lote</b>. Use a <b>cor</b> e o <b>cliente</b> para diferenciar os itens na venda.</p>
-    <div class="grid">
-      <div class="campo">Produto *<select id="coProd"></select></div>
-      <label>Data da compra<input type="date" id="coData"></label>
-      <label>Origem da compra
-        <select id="coOrigem">
-          <option value="BRL">🇧🇷 Brasil (R$)</option>
-          <option value="USD">🌎 Paraguai / Exterior (US$)</option>
-        </select>
-      </label>
-      <label>Quantidade *<input type="number" min="1" id="coQtd" value="1"></label>
-      <label><span id="coPrecoLbl">Preço de compra por unidade (R$) *</span><input type="number" step="0.01" id="coPreco"></label>
-      <label class="so-usd-co">Câmbio (R$ por US$)
-        <div class="linha"><input type="number" step="0.01" id="coCambio">
-          <button type="button" class="btn mini" onclick="usarCotacao('coCambio')">Atual</button></div>
-      </label>
-      <label class="so-usd-co">IOF (%)<input type="number" step="0.01" id="coIof"></label>
-      <label class="so-usd-co">Imposto de importação (%)<input type="number" step="0.01" id="coImp"></label>
-      <label>Outros custos do lote (R$)<input type="number" step="0.01" id="coOutros" value="0"
-        title="Frete, viagem, combustível, despachante etc. Será dividido entre as unidades"></label>
-      <label>Cor / variação<input id="coCor" list="listaCores" placeholder="Ex.: Preto, 256 GB"></label>
-      <label>Cliente (reserva)<input id="coCliente" list="listaClientes" placeholder="Vazio = estoque geral"></label>
-      <label>Telefone do cliente<input type="tel" id="coTelefone" placeholder="(11) 99999-9999"></label>
-      <label>Previsão de entrega<input type="date" id="coEntrega"></label>
-      <label>Situação da entrega
-        <select id="coStatus">
-          <option value="recebido">✅ Recebido</option>
-          <option value="aguardando">🚚 Aguardando entrega</option>
-        </select>
-      </label>
-      <label>Loja / fornecedor<input id="coLoja" placeholder="Ex.: Distribuidora X, Nissei"></label>
-    </div>
-    <div id="coPreview" class="resultado"></div>
-    <button class="btn" id="btnCompra" onclick="salvarCompra()">Registrar compra</button>
-    <button class="btn sec" id="btnCancelarCompra" style="display:none" onclick="cancelarEdicaoCompra()">Cancelar edição</button>
-  </div>
-  <div class="card">
-    <div class="topo-secao">
-      <h2>Histórico de compras (lotes)</h2>
-      <input class="busca" id="buscaCompras" placeholder="🔍 Buscar produto, cliente, cor, loja, data...">
-    </div>
-    <div class="tabela" id="listaCompras"></div>
-  </div>
-</section>
-
-<!-- ============ VENDAS ============ -->
-<section id="vendas" class="aba">
-  <div class="card" id="cardVenda">
-    <h2 id="tituloVenda">💰 Registrar venda (saída do estoque)</h2>
-    <div class="grid">
-      <div class="campo">Produto em estoque *<select id="vProd"></select></div>
-      <label style="grid-column:span 2">Lote (cor · cliente · saldo) *<select id="vLote"></select></label>
-      <label>Data<input type="date" id="vData"></label>
-      <label>Quantidade *<input type="number" min="1" id="vQtd" value="1"></label>
-      <label>Preço de venda unitário (R$) *<input type="number" step="0.01" id="vPreco"></label>
-      <label>Canal de venda
-        <select id="vCanal">
-          <option>Mercado Livre</option><option>Shopee</option><option>Amazon</option>
-          <option>Magalu</option><option>TikTok Shop</option><option>Instagram/WhatsApp</option>
-          <option>Loja própria</option><option>OLX/Facebook</option><option>Venda presencial</option>
-          <option>Outro</option>
-        </select>
-      </label>
-      <label>Taxa do canal (%)<input type="number" step="0.01" id="vTaxa"></label>
-      <label>Frete/embalagem total (R$)<input type="number" step="0.01" id="vFrete" value="0"></label>
-      <label>Cliente<input id="vCliente" list="listaClientes"></label>
-      <label>Telefone do cliente<input type="tel" id="vTelefone" placeholder="(11) 99999-9999"></label>
-    </div>
-    <div id="vPreview" class="resultado"></div>
-    <button class="btn" id="btnVenda" onclick="salvarVenda()">Registrar venda</button>
-    <button class="btn sec" id="btnCancelarVenda" style="display:none" onclick="cancelarEdicaoVenda()">Cancelar edição</button>
-  </div>
-  <div class="card">
-    <div class="topo-secao">
-      <h2>Histórico de vendas</h2>
-      <input class="busca" id="buscaVendas" placeholder="🔍 Buscar produto, cliente, canal, data...">
-    </div>
-    <div class="tabela" id="listaVendas"></div>
-  </div>
-</section>
-
-<!-- ============ BALANÇO ============ -->
-<section id="balanco" class="aba">
-  <div class="card">
-    <h2>🔎 Filtros</h2>
-    <div class="grid">
-      <label>Data inicial<input type="date" id="fIni"></label>
-      <label>Data final<input type="date" id="fFim"></label>
-      <label>Cliente<input id="fCliente" list="listaClientes" placeholder="Nome ou parte do nome"></label>
-      <div class="campo">Produto<select id="fProd" data-vazio="1"></select></div>
-      <label>Categoria<select id="fCat"></select></label>
-      <label>Ordenar por
-        <select id="fOrdem">
-          <option value="lucro">Mais lucrativos</option>
-          <option value="margem">Maior margem</option>
-          <option value="receita">Maior receita</option>
-          <option value="vendidos">Mais vendidos</option>
-          <option value="gasto">Maior gasto</option>
-          <option value="nome">Nome (A–Z)</option>
-        </select>
-      </label>
-    </div>
-    <button class="btn sec" onclick="limparFiltros()">Limpar filtros</button>
-    <p class="dica" style="margin-top:10px">O filtro de data vale para compras e vendas. O filtro de cliente considera as vendas
-      para o cliente e as compras reservadas para ele. "Estoque atual" sempre mostra a posição de hoje.</p>
-  </div>
-  <div class="kpis" id="kpisBalanco"></div>
-  <div class="card">
-    <h2>📈 Balanço por produto</h2>
-    <p class="dica">Lucro = Receita − Taxas − Fretes − Custo dos itens vendidos (custo exato de cada lote).</p>
-    <div class="tabela" id="tabelaBalanco"></div>
-  </div>
-  <div class="card">
-    <h2>📅 Resultado por mês</h2>
-    <div class="tabela" id="tabelaMes"></div>
-  </div>
-  <div class="card">
-    <h2>📂 Balanço por categoria</h2>
-    <div class="tabela" id="tabelaCategoria"></div>
-  </div>
-  <div class="card">
-    <h2>🛍️ Lucro por canal de venda</h2>
-    <div class="tabela" id="tabelaCanal"></div>
-  </div>
-  <div class="card">
-    <h2>👤 Lucro por cliente</h2>
-    <div class="tabela" id="tabelaCliente"></div>
-  </div>
-  <div class="card">
-    <h2>🧾 Vendas filtradas</h2>
-    <div class="tabela" id="tabelaVendasFiltradas"></div>
-  </div>
-</section>
-
-<!-- ============ CONFIGURAÇÕES ============ -->
-<section id="config" class="aba">
-  <div class="card">
-    <h2>☁️ Conta e sincronização</h2>
-    <p id="infoConta" class="dica"></p>
-    <button class="btn" id="btnSincronizar" onclick="sincronizarAgora()">☁️ Enviar dados para a nuvem agora</button>
-  </div>
-  <div class="card">
-    <h2>⚙️ Valores padrão</h2>
-    <div class="grid">
-      <label>Origem padrão das compras
-        <select id="cfOrigem">
-          <option value="BRL">🇧🇷 Brasil (R$)</option>
-          <option value="USD">🌎 Paraguai / Exterior (US$)</option>
-        </select>
-      </label>
-      <label>Câmbio (R$ por US$)<input type="number" step="0.01" id="cfCambio"></label>
-      <label>IOF (%)<input type="number" step="0.01" id="cfIof"></label>
-      <label>Imposto de importação (%)<input type="number" step="0.01" id="cfImp"></label>
-      <label>Taxa padrão do canal (%)<input type="number" step="0.01" id="cfTaxa"></label>
-    </div>
-    <button class="btn" onclick="salvarConfig()">Salvar configurações</button>
-  </div>
-  <div class="card">
-    <h2>💵 Cotação do dólar</h2>
-    <p class="dica">Cotação do <b>dólar comercial</b>, buscada automaticamente (AwesomeAPI, com ExchangeRate-API como reserva).
-      Sem internet, o sistema usa o último câmbio salvo.</p>
-    <div class="grid">
-      <label class="check"><input type="checkbox" id="cfCambioAuto"> Atualizar o câmbio padrão automaticamente</label>
-      <label>Acréscimo sobre a cotação (%)<input type="number" step="0.01" id="cfSpread"
-        title="Aproxima o câmbio do cartão ou do dólar turismo, que costumam ser maiores que o comercial"></label>
-    </div>
-    <button class="btn" onclick="salvarConfig()">Salvar</button>
-    <button class="btn sec" onclick="buscarCotacao()">🔄 Atualizar cotação agora</button>
-  </div>
-  <div class="card">
-    <h2>📤 Backup e exportação</h2>
-    <p class="dica">Mesmo com a nuvem, é bom baixar um backup de vez em quando.</p>
-    <button class="btn" onclick="exportarJSON()">Baixar backup (.json)</button>
-    <button class="btn sec" onclick="document.getElementById('arqImport').click()">Restaurar backup</button>
-    <input type="file" id="arqImport" accept=".json" style="display:none" onchange="importarJSON(event)">
-    <button class="btn" onclick="exportarCSV()">Exportar balanço filtrado (.csv)</button>
-    <button class="btn del" style="padding:10px 16px;margin-top:10px" onclick="apagarTudo()">Apagar todos os dados</button>
-  </div>
-</section>
-
-</main>
-</div>
-<script>
-/* ==================== UTILITÁRIOS ==================== */
-const $ = id => document.getElementById(id);
-const brl = v => (v || 0).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
-const usd = v => (v || 0).toLocaleString('en-US', { style:'currency', currency:'USD' });
-const dinheiro = (v, m) => m === 'USD' ? usd(v) : brl(v);
-const fmtCambio = v => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
-const pct = v => isFinite(v) ? v.toFixed(1).replace('.', ',') + '%' : '—';
-const num = id => parseFloat($(id).value) || 0;
-const val = id => $(id).value.trim();
-const combos = {};
-const setv = (id, v) => { $(id).value = (v === null || v === undefined) ? '' : v; if (combos[id]) combos[id].sync(); };
-const gerarId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const hoje = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const horaAgora = () => new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
-const dataBR = d => d ? d.split('-').reverse().join('/') : '';
-const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const cor = v => v >= 0 ? 'pos' : 'neg';
-const soma = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
-const tagCor = c => c ? '<span class="tag cor">' + esc(c) + '</span>' : '—';
-const origemTxt = m => m === 'USD' ? '🌎 US$' : '🇧🇷 R$';
-const normalizar = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-function telLink(t) {
-  const d = String(t || '').replace(/\D/g, '');
-  if (!d) return '—';
-  const n = d.length <= 11 ? '55' + d : d;
-  return '<a href="https://wa.me/' + n + '" target="_blank" rel="noopener" title="Abrir no WhatsApp">📱 ' + esc(t) + '</a>';
-}
-
-function custoUnitario(preco, moeda, cambio, iof, imposto, outrosPorUnidade) {
-  if (moeda !== 'USD') return preco + outrosPorUnidade;
-  const base = preco * cambio;
-  return base + base * iof / 100 + base * imposto / 100 + outrosPorUnidade;
-}
-
-/* ==================== DADOS ==================== */
-const KEY = 'gestorPyBr_v1';
-const KEY_RASCUNHO = 'gestorRascunho_v1';
-const CATEGORIAS = ['Celulares','Games','Apple','Informática','Áudio','Tablets','Relógios','Eletrônicos',
-  'Drones e Câmeras','Acessórios','Perfumes','Beleza','Moda','Casa','Bebidas','Outros'];
-
-/* Preços de referência APROXIMADOS — edite conforme o seu mercado */
-const SUGERIDOS = [
-  { nome:'Apple iPhone 16 128 GB', categoria:'Celulares', precoRef:6000, descricao:'Smartphone Apple, 128 GB, tela de 6,1"' },
-  { nome:'Apple iPhone 16 Pro 256 GB', categoria:'Celulares', precoRef:9000, descricao:'Smartphone Apple, 256 GB, tela de 6,3"' },
-  { nome:'Apple iPhone 15 128 GB', categoria:'Celulares', precoRef:4800, descricao:'Smartphone Apple, 128 GB, tela de 6,1"' },
-  { nome:'Samsung Galaxy S24 256 GB', categoria:'Celulares', precoRef:4200, descricao:'Smartphone Samsung, 256 GB' },
-  { nome:'Xiaomi Redmi Note 13 Pro 256 GB', categoria:'Celulares', precoRef:1800, descricao:'Smartphone Xiaomi, 256 GB' },
-  { nome:'Sony PlayStation 5 Slim (com leitor)', categoria:'Games', precoRef:3800, descricao:'Console PS5 Slim, 1 TB, com leitor de disco' },
-  { nome:'Sony PlayStation 5 Pro', categoria:'Games', precoRef:6500, descricao:'Console PS5 Pro, 2 TB, sem leitor de disco' },
-  { nome:'Controle DualSense PS5', categoria:'Games', precoRef:400, descricao:'Controle sem fio Sony DualSense' },
-  { nome:'Xbox Series S 512 GB', categoria:'Games', precoRef:2500, descricao:'Console Microsoft Xbox Series S, 512 GB' },
-  { nome:'Nintendo Switch OLED', categoria:'Games', precoRef:2200, descricao:'Console Nintendo Switch modelo OLED' },
-  { nome:'Apple AirPods Pro (2ª geração) USB-C', categoria:'Áudio', precoRef:1700, descricao:'Fone Bluetooth com cancelamento de ruído' },
-  { nome:'JBL Flip 6', categoria:'Áudio', precoRef:650, descricao:'Caixa de som Bluetooth à prova d\'água' },
-  { nome:'Apple Watch Series 10 GPS 46 mm', categoria:'Relógios', precoRef:3800, descricao:'Smartwatch Apple, GPS, 46 mm' },
-  { nome:'Apple iPad 10ª geração 64 GB Wi-Fi', categoria:'Tablets', precoRef:3000, descricao:'Tablet Apple, 64 GB, Wi-Fi' },
-  { nome:'MacBook Air 13" M3 8 GB/256 GB', categoria:'Informática', precoRef:8500, descricao:'Notebook Apple com chip M3' },
-  { nome:'DJI Mini 4 Pro com RC-N2', categoria:'Drones e Câmeras', precoRef:7000, descricao:'Drone DJI com controle RC-N2' }
-];
-
-const padrao = {
-  config:{ cambio:5.70, iof:3.5, imposto:25, taxa:16, cambioAuto:true, spread:0, origemPadrao:'BRL' },
-  produtos:[], compras:[], vendas:[]
-};
-
-function adicionarSugeridosEm(d) {
-  const existentes = new Set(d.produtos.map(p => p.nome.toLowerCase()));
-  let n = 0;
-  SUGERIDOS.forEach(s => {
-    if (!existentes.has(s.nome.toLowerCase())) { d.produtos.push({ id:gerarId(), estoqueMin:1, nome:s.nome, categoria:s.categoria, precoRef:s.precoRef, descricao:s.descricao }); n++; }
-  });
-  return n;
-}
-
-function migrar(d) {
-  d = Object.assign(structuredClone(padrao), d || {});
-  d.config = Object.assign({}, padrao.config, d.config || {});
-  d.produtos = (d.produtos || []).map(p => Object.assign({ estoqueMin:0, descricao:'', precoRef:0, categoria:'Outros' }, p));
-  d.compras = (d.compras || []).map(c => {
-    if (!c.moeda) { c.moeda = 'USD'; c.preco = (c.precoUsd !== undefined) ? c.precoUsd : 0; }
-    delete c.precoUsd;
-    return Object.assign({ cor:'', cliente:'', telefone:'', dataEntrega:'', status:'recebido',
-      cambio:1, iof:0, imposto:0, outros:0, loja:'' }, c);
-  });
-  d.vendas = (d.vendas || []).map(v => Object.assign({ cor:'', cliente:'', telefone:'', frete:0, taxaValor:0 }, v));
-  if (!d.sugeridosV3) { adicionarSugeridosEm(d); d.sugeridosV3 = true; }
-  return d;
-}
-
-const novoBanco = () => migrar(null);
-function carregarLocal() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
-const firebaseConfigurado = () => !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && String(window.FIREBASE_CONFIG.apiKey).indexOf('COLE_AQUI') < 0);
-
-/* ==================== ESTADO ==================== */
-let MODO = 'carregando';   // carregando | login | local | nuvem
-let usuarioAtual = null;
-let db = novoBanco();
-let editProdutoId = null, editCompraId = null, editVendaId = null;
-let cotacao = null, cotacaoIniciada = false;
-let ocultarValores = false;
-try { ocultarValores = localStorage.getItem('gestorOcultar') === '1'; } catch (e) {}
-
-const produto = id => db.produtos.find(p => p.id === id);
-const nomeProd = id => (produto(id) || {}).nome || '(produto removido)';
-const catDe = id => (produto(id) || {}).categoria || '';
-const categoriasTodas = () => [...new Set([...CATEGORIAS, ...db.produtos.map(p => p.categoria).filter(Boolean)])];
-
-/* ==================== TELAS E LOGIN ==================== */
-function mostrarTela(nome) {
-  $('telaCarregando').style.display = nome === 'carregando' ? 'flex' : 'none';
-  $('telaLogin').style.display = nome === 'login' ? 'flex' : 'none';
-  $('app').style.display = nome === 'app' ? 'block' : 'none';
-}
-function mostrarCarregando(msg) {
-  mostrarTela('carregando');
-  $('msgCarregando').textContent = msg || 'Carregando...';
-  $('carregandoSpinner').style.display = '';
-  $('btnTentar').style.display = 'none';
-  $('btnSairErro').style.display = 'none';
-}
-function erroFatal(msg) {
-  mostrarTela('carregando');
-  $('msgCarregando').textContent = '⚠️ ' + msg;
-  $('carregandoSpinner').style.display = 'none';
-  $('btnTentar').style.display = '';
-  $('btnSairErro').style.display = window.acoesLogin ? '' : 'none';
-}
-function mostrarLogin() {
-  MODO = 'login';
-  usuarioAtual = null;
-  db = novoBanco();
-  mostrarTela('login');
-  $('lgSenha').value = '';
-  $('lgMsg').textContent = '';
-}
-function mostrarAviso(tipo) {
-  const textos = {
-    local:'💻 <b>Modo local:</b> os dados ficam salvos só neste navegador. Para ter login e acessar de qualquer aparelho, configure o Firebase seguindo o tutorial.',
-    novo:'🎉 <b>Conta criada!</b> Se você já tinha dados na versão anterior, abra a versão antiga, baixe o backup em ⚙️ Configurações e use <b>Restaurar backup</b> aqui. Os dados vão para a nuvem automaticamente.'
-  };
-  $('avisoTopo').innerHTML = textos[tipo]
-    ? '<div class="banner">' + textos[tipo] + '<button onclick="this.parentElement.remove()" title="Fechar">✕</button></div>' : '';
-}
-
-function iniciarApp(dados, usuario, opcoes) {
-  opcoes = opcoes || {};
-  MODO = usuario ? 'nuvem' : 'local';
-  usuarioAtual = usuario || null;
-  if (opcoes.novo) {
-    const local = carregarLocal();
-    if (local && (((local.compras || []).length) || ((local.vendas || []).length))
-        && confirm('Encontramos dados salvos neste navegador (versão anterior do Gestor). Deseja enviá-los para a sua conta?')) {
-      dados = local;
-    }
-  }
-  db = migrar(dados);
-  editProdutoId = editCompraId = editVendaId = null;
-  mostrarTela('app');
-  $('usuarioInfo').textContent = usuario ? '👤 ' + (usuario.email || usuario.displayName || 'Conectado') : '💻 Modo local';
-  $('btnSair').style.display = usuario ? '' : 'none';
-  $('btnSincronizar').style.display = usuario ? '' : 'none';
-  mostrarAviso(opcoes.novo ? 'novo' : (usuario ? '' : 'local'));
-
-  preencherCategorias();
-  renderSelects();
-  cancelarEdicaoProduto(); cancelarEdicaoCompra(); cancelarEdicaoVenda();
-  preencherPadroes();
-  restaurarRascunho();
-  ajustarOrigemCalc(); ajustarOrigemCompra();
-  renderTudo(); previewCompra(); previewVenda(); renderInfoConta();
-
-  if (MODO === 'local') persistir(); else statusSalvamento('ok');
-  if (!cotacaoIniciada) {
-    cotacaoIniciada = true;
-    buscarCotacao();
-    setInterval(buscarCotacao, 5 * 60 * 1000);
-  } else aplicarCotacao();
-}
-
-function receberRemoto(dados) {
-  db = migrar(dados);
-  if (editProdutoId && !produto(editProdutoId)) cancelarEdicaoProduto();
-  if (editCompraId && !db.compras.some(c => c.id === editCompraId)) cancelarEdicaoCompra();
-  if (editVendaId && !db.vendas.some(v => v.id === editVendaId)) cancelarEdicaoVenda();
-  renderTudo(); previewCompra(); previewVenda(); renderCotacao();
-  statusSalvamento('recebido');
-}
-
-function erroAuth(e) {
-  const m = {
-    'auth/invalid-credential':'E-mail ou senha incorretos.',
-    'auth/wrong-password':'E-mail ou senha incorretos.',
-    'auth/user-not-found':'Não existe conta com este e-mail.',
-    'auth/invalid-email':'E-mail inválido.',
-    'auth/missing-email':'Informe o e-mail.',
-    'auth/email-already-in-use':'Já existe uma conta com este e-mail. Use "Entrar".',
-    'auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
-    'auth/too-many-requests':'Muitas tentativas. Aguarde alguns minutos.',
-    'auth/network-request-failed':'Sem conexão com a internet.',
-    'auth/popup-closed-by-user':'A janela do Google foi fechada antes de concluir.',
-    'auth/popup-blocked':'O navegador bloqueou a janela do Google. Permita pop-ups ou use e-mail e senha.',
-    'auth/unauthorized-domain':'Este endereço não está autorizado no Firebase. Adicione o domínio em Authentication → Configurações → Domínios autorizados.',
-    'auth/operation-not-allowed':'Este método de login não está ativado no Firebase.',
-    'auth/admin-restricted-operation':'Novos cadastros estão desativados. Peça ao administrador para criar sua conta.'
-  };
-  return m[e && e.code] || ('Erro: ' + ((e && e.message) || e));
-}
-
-async function fazerLogin(acao) {
-  const a = window.acoesLogin, msg = $('lgMsg');
-  const aviso = (t, tipo) => { msg.textContent = t; msg.className = 'dica ' + (tipo || 'erro'); };
-  if (!a) return aviso('Carregando o sistema de login, aguarde alguns segundos...', 'ok');
-  const email = val('lgEmail'), senha = $('lgSenha').value;
-  if (acao !== 'google' && !email) return aviso('Informe o e-mail.');
-  if ((acao === 'entrar' || acao === 'criar') && !senha) return aviso('Informe a senha.');
-  if (acao === 'criar') {
-    if (senha.length < 6) return aviso('A senha precisa ter pelo menos 6 caracteres.');
-    if (!confirm('Criar uma conta nova com o e-mail ' + email + '?')) return;
-  }
-  aviso('Aguarde...', 'ok');
-  try {
-    if (acao === 'recuperar') {
-      await a.recuperar(email);
-      return aviso('Se houver uma conta com este e-mail, enviamos um link para redefinir a senha. Confira também o spam.', 'ok');
-    }
-    await a[acao](email, senha);
-    aviso('', 'ok');
-  } catch (e) { aviso(erroAuth(e)); }
-}
-
-async function sair() {
-  if (window.nuvemPendente && window.nuvemPendente()
-      && !confirm('Ainda há alterações sendo enviadas para a nuvem. Sair mesmo assim?')) return;
-  try { localStorage.removeItem(KEY_RASCUNHO); } catch (e) {}
-  if (window.acoesLogin) await window.acoesLogin.sair();
-  else location.reload();
-}
-
-function renderInfoConta() {
-  $('infoConta').innerHTML = MODO === 'nuvem'
-    ? 'Conectado como <b>' + esc(usuarioAtual.email || usuarioAtual.displayName || '') + '</b>. Tudo é salvo automaticamente na nuvem e aparece em qualquer aparelho em que você entrar com esta conta.'
-    : 'Modo local: os dados ficam só neste navegador. Configure o Firebase (veja o tutorial) para ativar o login e a sincronização entre aparelhos.';
-}
-function sincronizarAgora() { if (window.nuvemSalvar) window.nuvemSalvar(true); }
-
-/* ==================== SALVAMENTO ==================== */
-function statusSalvamento(estado, detalhe) {
-  const h = horaAgora();
-  const textos = {
-    local:'💾 Salvo neste navegador · ' + h,
-    pendente:'⏳ Salvando na nuvem...',
-    ok:'☁️ Sincronizado · ' + h,
-    recebido:'☁️ Atualizado de outro aparelho · ' + h,
-    offline:'📴 Sem conexão · salvará ao reconectar',
-    erro:'⚠️ Erro ao salvar · tentando de novo'
-  };
-  $('statusSalvo').textContent = textos[estado] || estado;
-  $('statusSalvo').title = detalhe || '';
-}
-
-function persistir() {
-  if (MODO === 'nuvem') { if (window.nuvemSalvar) window.nuvemSalvar(); return; }
-  if (MODO !== 'local') return;
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert('Não foi possível salvar: o armazenamento do navegador está cheio. Baixe um backup.'); return; }
-  statusSalvamento('local');
-}
-function salvar() { persistir(); renderTudo(); }
-
-const CAMPOS_RASCUNHO = {
-  calc:['cNome','cMoeda','cPreco','cQtd','cIof','cImp','cExtra','cBr','cTaxa','cFrete'],
-  produto:['pNome','pCat','pPreco','pMin','pDesc'],
-  compra:['coProd','coOrigem','coQtd','coPreco','coIof','coImp','coOutros','coCor','coCliente','coTelefone','coEntrega','coStatus','coLoja'],
-  venda:['vProd','vLote','vQtd','vPreco','vCanal','vTaxa','vFrete','vCliente','vTelefone']
-};
-
-function salvarRascunho() {
-  if (MODO !== 'local' && MODO !== 'nuvem') return;
-  let r = {};
-  try { r = JSON.parse(localStorage.getItem(KEY_RASCUNHO)) || {}; } catch (e) {}
-  const editando = { produto:editProdutoId, compra:editCompraId, venda:editVendaId };
-  Object.keys(CAMPOS_RASCUNHO).forEach(form => {
-    if (!editando[form]) CAMPOS_RASCUNHO[form].forEach(id => r[id] = $(id).value);
-  });
-  try { localStorage.setItem(KEY_RASCUNHO, JSON.stringify(r)); } catch (e) {}
-}
-
-function restaurarRascunho() {
-  let r = null;
-  try { r = JSON.parse(localStorage.getItem(KEY_RASCUNHO)); } catch (e) {}
-  if (!r) return;
-  const aplicar = id => {
-    if (r[id] === null || r[id] === undefined) return;
-    const el = $(id);
-    if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === r[id])) return;
-    setv(id, r[id]);
-  };
-  Object.keys(CAMPOS_RASCUNHO).forEach(f => CAMPOS_RASCUNHO[f].filter(i => i !== 'vLote').forEach(aplicar));
-  renderLotes();
-  aplicar('vLote');
-}
-
-window.addEventListener('beforeunload', e => {
-  if (window.nuvemPendente && window.nuvemPendente()) { e.preventDefault(); e.returnValue = ''; }
-});
-
-/* ==================== TEMA E O CULTAR VALORES ==================== */
-function atualizarBotaoTema() {
-  $('btnTema').textContent = document.documentElement.dataset.tema === 'escuro' ? '☀️' : '🌙';
-}
-function alternarTema() {
-  const novo = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
-  document.documentElement.dataset.tema = novo;
-  try { localStorage.setItem('gestorTema', novo); } catch (e) {}
-  atualizarBotaoTema();
-}
-const mv = v => ocultarValores ? 'R$ ••••••' : brl(v);
-const mp = v => ocultarValores ? '••%' : pct(v);
-const cv = v => ocultarValores ? '' : cor(v);
-function alternarOcultar() {
-  ocultarValores = !ocultarValores;
-  try { localStorage.setItem('gestorOcultar', ocultarValores ? '1' : '0'); } catch (e) {}
-  renderPainel();
-}
-
-/* ==================== BUSCA DE PRODUTOS (digite a letra) ==================== */
-function criarBusca(id, placeholder) {
-  const sel = $(id);
-  sel.style.display = 'none';
-  const wrap = document.createElement('div');
-  wrap.className = 'combo';
-  const inp = document.createElement('input');
-  inp.type = 'text'; inp.placeholder = placeholder; inp.autocomplete = 'off'; inp.spellcheck = false;
-  const lista = document.createElement('div');
-  lista.className = 'combo-lista';
-  wrap.appendChild(inp); wrap.appendChild(lista);
-  sel.parentNode.insertBefore(wrap, sel.nextSibling);
-
-  const incluiVazio = sel.dataset.vazio === '1';
-  let visiveis = [], ativo = -1, digitado = false;
-
-  const opcoes = () => [...sel.options].filter(o => o.value !== '' || incluiVazio);
-  const textoSel = () => {
-    const o = sel.options[sel.selectedIndex];
-    return (o && (o.value !== '' || incluiVazio)) ? o.textContent : '';
-  };
-  const destacar = (txt, t) => {
-    const n = normalizar(txt), i = t ? n.indexOf(t) : -1;
-    if (i < 0 || n.length !== txt.length) return esc(txt);
-    return esc(txt.slice(0, i)) + '<b>' + esc(txt.slice(i, i + t.length)) + '</b>' + esc(txt.slice(i + t.length));
-  };
-  const fechar = () => lista.classList.remove('aberta');
-  const marcar = () => {
-    [...lista.querySelectorAll('.combo-item')].forEach(el => el.classList.toggle('ativo', Number(el.dataset.i) === ativo));
-    const a = lista.querySelector('.combo-item.ativo');
-    if (a) a.scrollIntoView({ block:'nearest' });
-  };
-
-  function desenhar() {
-    const t = digitado ? normalizar(inp.value.trim()) : '';
-    const ops = opcoes();
-    const inicio = t ? ops.filter(o => normalizar(o.textContent).indexOf(t) === 0) : ops;
-    const contem = t ? ops.filter(o => { const n = normalizar(o.textContent); return n.indexOf(t) !== 0 && n.indexOf(t) > -1; }) : [];
-    visiveis = inicio.concat(contem);
-    ativo = t ? (visiveis.length ? 0 : -1) : visiveis.findIndex(o => o.value === sel.value);
-    const item = (o, i) => '<div class="combo-item" data-i="' + i + '">' + destacar(o.textContent, t) + '</div>';
-    let html = inicio.map(item).join('');
-    if (contem.length) {
-      html += '<div class="combo-grupo">Também contém "' + esc(inp.value.trim()) + '"</div>';
-      html += contem.map((o, i) => item(o, i + inicio.length)).join('');
-    }
-    lista.innerHTML = html || '<div class="combo-vazio">' +
-      (ops.length ? 'Nenhum item encontrado' : esc(sel.options[0] ? sel.options[0].textContent : 'Sem itens')) + '</div>';
-    lista.classList.add('aberta');
-    marcar();
-  }
-
-  function escolher(o, desfocar) {
-    if (!o) return;
-    const mudou = sel.value !== o.value;
-    sel.value = o.value;
-    inp.value = o.textContent;
-    digitado = false;
-    fechar();
-    if (mudou) sel.dispatchEvent(new Event('change', { bubbles:true }));
-    if (desfocar !== false) inp.blur();
-  }
-
-  inp.addEventListener('focus', () => { digitado = false; desenhar(); setTimeout(() => inp.select(), 0); });
-  inp.addEventListener('click', () => { if (!lista.classList.contains('aberta')) desenhar(); });
-  inp.addEventListener('input', () => { digitado = true; desenhar(); });
-  inp.addEventListener('keydown', e => {
-    const aberta = lista.classList.contains('aberta');
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!aberta) desenhar();
-      if (!visiveis.length) return;
-      ativo = (ativo + (e.key === 'ArrowDown' ? 1 : -1) + visiveis.length) % visiveis.length;
-      marcar();
-    } else if (e.key === 'Enter') {
-      if (aberta && visiveis[ativo]) { e.preventDefault(); escolher(visiveis[ativo]); }
-    } else if (e.key === 'Escape') {
-      fechar(); digitado = false; inp.value = textoSel();
-    } else if (e.key === 'Tab' && aberta && digitado && visiveis[ativo]) {
-      escolher(visiveis[ativo], false);
-    }
-  });
-  inp.addEventListener('blur', () => setTimeout(() => { fechar(); digitado = false; inp.value = textoSel(); }, 150));
-  lista.addEventListener('mousedown', e => e.preventDefault());
-  lista.addEventListener('click', e => {
-    const it = e.target.closest ? e.target.closest('.combo-item') : null;
-    if (it) escolher(visiveis[Number(it.dataset.i)]);
-  });
-
-  combos[id] = {
-    sync() {
-      inp.placeholder = opcoes().length ? placeholder : (sel.options[0] ? sel.options[0].textContent : placeholder);
-      if (document.activeElement !== inp) inp.value = textoSel();
-    }
-  };
-  combos[id].sync();
-}
-
-/* ==================== COTAÇÃO DO DÓLAR ==================== */
-async function buscarJSON(url) {
-  const opcoes = AbortSignal && AbortSignal.timeout ? { signal:AbortSignal.timeout(8000) } : {};
-  const r = await fetch(url, opcoes);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
-}
-async function buscarCotacao() {
-  const el = $('cotacaoInfo');
-  el.textContent = '⏳ Buscando cotação...';
-  const fontes = [
-    async () => ({ valor:parseFloat((await buscarJSON('https://economia.awesomeapi.com.br/json/last/USD-BRL')).USDBRL.bid), fonte:'AwesomeAPI' }),
-    async () => ({ valor:(await buscarJSON('https://open.er-api.com/v6/latest/USD')).rates.BRL, fonte:'ExchangeRate-API (atualização diária)' })
-  ];
-  for (let i = 0; i < fontes.length; i++) {
-    try {
-      const c = await fontes[i]();
-      if (c.valor > 0) { cotacao = { valor:c.valor, fonte:c.fonte, hora:new Date() }; aplicarCotacao(); return; }
-    } catch (e) {}
-  }
-  el.textContent = '⚠️ Sem conexão · câmbio salvo: R$ ' + fmtCambio(db.config.cambio);
-}
-const cambioComAcrescimo = () => Math.round(cotacao.valor * (1 + (db.config.spread || 0) / 100) * 100) / 100;
-
-function renderCotacao() {
-  if (!cotacao) return;
-  const extra = db.config.spread ? ' · c/ acréscimo R$ ' + fmtCambio(cambioComAcrescimo()) : '';
-  $('cotacaoInfo').textContent = '💵 US$ 1 = R$ ' + fmtCambio(cotacao.valor) + extra +
-    ' · ' + cotacao.hora.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
-  $('cotacaoInfo').title = 'Dólar comercial · Fonte: ' + cotacao.fonte;
-}
-function aplicarCotacao() {
-  renderCotacao();
-  if (!cotacao || !db.config.cambioAuto || (MODO !== 'local' && MODO !== 'nuvem')) return;
-  const v = cambioComAcrescimo();
-  if (Math.abs(v - db.config.cambio) < 0.005) return;
-  db.config.cambio = v;
-  setv('cfCambio', v); setv('cCambio', v);
-  if (!editCompraId) setv('coCambio', v);
-  persistir();
-  previewCompra();
-}
-function usarCotacao(id) {
-  if (!cotacao) { alert('Cotação indisponível no momento. Verifique a conexão e clique em 🔄.'); return; }
-  setv(id, cambioComAcrescimo());
-  if (id === 'coCambio') previewCompra();
-}
-
-/* ==================== LOTES E CUSTOS ==================== */
-function mediaCustoGlobal(pid) {
-  const cs = db.compras.filter(c => c.produtoId === pid);
-  const q = soma(cs, c => c.qtd);
-  return q ? soma(cs, c => c.custoTotal) / q : 0;
-}
-const vendidoDoLote = id => soma(db.vendas.filter(v => v.compraId === id), v => v.qtd);
-
-/* Saldo de cada lote. Vendas antigas (sem lote) são baixadas dos lotes mais antigos. */
-function disponivelLotes(pid, ignorarVenda) {
-  const vs = db.vendas.filter(v => v.produtoId === pid && v.id !== ignorarVenda);
-  const lotes = db.compras.filter(c => c.produtoId === pid).sort((a, b) => a.data.localeCompare(b.data));
-  const mapa = {};
-  lotes.forEach(l => { mapa[l.id] = l.qtd - soma(vs.filter(v => v.compraId === l.id), v => v.qtd); });
-  let semLote = soma(vs.filter(v => !v.compraId), v => v.qtd);
-  lotes.forEach(l => {
-    const tira = Math.min(Math.max(mapa[l.id], 0), semLote);
-    mapa[l.id] -= tira; semLote -= tira;
-  });
-  return mapa;
-}
-const estoqueDisponivel = pid => soma(Object.keys(disponivelLotes(pid, editVendaId)).map(k => Math.max(disponivelLotes(pid, editVendaId)[k], 0)), x => x);
-
-const custoVenda = v => (typeof v.custoUnit === 'number') ? v.custoUnit : mediaCustoGlobal(v.produtoId);
-const lucroVenda = v => v.preco * v.qtd - v.taxaValor - v.frete - custoVenda(v) * v.qtd;
-
-function resumo(pid, compras, vendas) {
-  compras = compras || db.compras;
-  vendas = vendas || db.vendas;
-  const cs = compras.filter(c => c.produtoId === pid);
-  const vs = vendas.filter(v => v.produtoId === pid);
-  const qtdComprada = soma(cs, c => c.qtd);
-  const gasto = soma(cs, c => c.custoTotal);
-  const qtdVendida = soma(vs, v => v.qtd);
-  const receita = soma(vs, v => v.preco * v.qtd);
-  const taxas = soma(vs, v => v.taxaValor);
-  const fretes = soma(vs, v => v.frete);
-  const cmv = soma(vs, v => custoVenda(v) * v.qtd);
-  const lucro = receita - taxas - fretes - cmv;
-
-  const disp = disponivelLotes(pid);
-  const lotes = db.compras.filter(c => c.produtoId === pid);
-  const saldo = l => Math.max(disp[l.id] || 0, 0);
-  const estoque = soma(lotes, saldo);
-  const aCaminho = soma(lotes.filter(l => l.status === 'aguardando'), saldo);
-  const valorEstoque = soma(lotes, l => saldo(l) * l.custoUnit);
-
-  const base = cs.length ? cs : lotes;
-  const moedas = [...new Set(base.map(c => c.moeda))];
-  const qb = soma(base, c => c.qtd);
-  const moedaOrig = moedas.length === 1 ? moedas[0] : null;
-
-  return {
-    qtdComprada:qtdComprada, gasto:gasto, qtdVendida:qtdVendida, receita:receita, taxas:taxas, fretes:fretes,
-    cmv:cmv, lucro:lucro, estoque:estoque, aCaminho:aCaminho, valorEstoque:valorEstoque,
-    custoMedio: qtdComprada ? gasto / qtdComprada : mediaCustoGlobal(pid),
-    moedaOrig:moedaOrig,
-    precoOrig: (moedaOrig && qb) ? soma(base, c => c.preco * c.qtd) / qb : 0,
-    precoMedioVenda: qtdVendida ? receita / qtdVendida : 0,
-    margem: receita ? lucro / receita * 100 : 0
-  };
-}
-const precoOrigTxt = b => b.moedaOrig ? dinheiro(b.precoOrig, b.moedaOrig)
-  : ((b.qtdComprada || b.estoque) ? 'R$ e US$' : '—');
-
-function somarResumos(lista) {
-  const t = { gasto:0, receita:0, taxas:0, fretes:0, cmv:0, lucro:0, valorEstoque:0, estoque:0, aCaminho:0, qtdVendida:0, qtdComprada:0 };
-  lista.forEach(b => Object.keys(t).forEach(k => { t[k] += b[k]; }));
-  t.margem = t.receita ? t.lucro / t.receita * 100 : 0;
-  return t;
-}
-const resumoVendas = vs => ({
-  pedidos: vs.length,
-  qtd: soma(vs, v => v.qtd),
-  receita: soma(vs, v => v.preco * v.qtd),
-  lucro: soma(vs, lucroVenda)
-});
-
-/* ==================== NAVEGAÇÃO ==================== */
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.remove('ativo'));
-  document.querySelectorAll('.aba').forEach(x => x.classList.remove('ativa'));
-  b.classList.add('ativo');
-  $(b.dataset.aba).classList.add('ativa');
-  window.scrollTo({ top:0 });
-});
-
-function ajustarOrigem(selId, classe, lblId, sufixo) {
-  const ehUsd = val(selId) === 'USD';
-  document.querySelectorAll('.' + classe).forEach(el => { el.style.display = ehUsd ? '' : 'none'; });
-  $(lblId).textContent = 'Preço de compra por unidade (' + (ehUsd ? 'US$' : 'R$') + ')' + sufixo;
-}
-const ajustarOrigemCalc = () => ajustarOrigem('cMoeda', 'so-usd-c', 'cPrecoLbl', '');
-const ajustarOrigemCompra = () => ajustarOrigem('coOrigem', 'so-usd-co', 'coPrecoLbl', ' *');
-
-/* ==================== CALCULADORA ==================== */
-function preencherPadroesCalc() {
-  const c = db.config;
-  setv('cCambio', c.cambio); setv('cIof', c.iof); setv('cImp', c.imposto); setv('cTaxa', c.taxa);
-}
-function calcular() {
-  const ehUsd = val('cMoeda') === 'USD';
-  const p = num('cPreco'), q = Math.max(1, Math.floor(num('cQtd'))), cb = ehUsd ? num('cCambio') : 1;
-  const iof = num('cIof'), imp = num('cImp'), extra = num('cExtra');
-  const br = num('cBr'), taxa = num('cTaxa'), frete = num('cFrete');
-  if (!p || !br || !cb) { alert('Preencha o preço de compra, o preço de venda e, para compras em dólar, o câmbio.'); return; }
-
-  const base = ehUsd ? p * cb : p;
-  const custo = custoUnitario(p, ehUsd ? 'USD' : 'BRL', cb, iof, imp, extra);
-  const difBruta = br - base, dif = br - custo;
-  const taxaValor = br * taxa / 100;
-  const lucroUnit = br - taxaValor - frete - custo;
-  const margem = lucroUnit / br * 100, roi = custo ? lucroUnit / custo * 100 : 0;
-
-  let aviso = '';
-  if (ehUsd && p * q > 500) aviso = '<div class="aviso">⚠️ O total (' + usd(p * q) + ') passa da cota de US$ 500. Para uso pessoal, há 50% de imposto sobre o excedente. Para revenda, use uma via regular de importação (ex.: RTU).</div>';
-  if (lucroUnit < 0) aviso += '<div class="aviso">❌ Com esses valores, a venda dá <b>prejuízo</b>. Reveja o preço de venda ou o canal.</div>';
-
-  $('cResultado').innerHTML = '<div class="resultado">' +
-    '<b>' + esc(val('cNome') || 'Produto') + '</b> · ' + (ehUsd ? '🌎 Compra no exterior' : '🇧🇷 Compra no Brasil') + '<br>' +
-    (ehUsd ? 'Preço de compra: <b>' + usd(p) + '</b> = <b>' + brl(base) + '</b> (câmbio ' + fmtCambio(cb) + ')'
-           : 'Preço de compra: <b>' + brl(base) + '</b>') + '<br>' +
-    'Custo real por unidade ' + (ehUsd ? '(com IOF, imposto e extras)' : '(com custos extras)') + ': <b>' + brl(custo) + '</b><br>' +
-    'Preço de venda: <b>' + brl(br) + '</b><br>' +
-    'Diferença bruta (compra x venda): <b class="' + cor(difBruta) + '">' + brl(difBruta) + ' (' + pct(difBruta / br * 100) + ')</b><br>' +
-    'Diferença real (com custos de compra): <b class="' + cor(dif) + '">' + brl(dif) + ' (' + pct(dif / br * 100) + ')</b><br><hr>' +
-    'Taxa do canal: ' + brl(taxaValor) + ' | Frete: ' + brl(frete) + '<br>' +
-    '<b>Lucro líquido por unidade: <span class="' + cor(lucroUnit) + '">' + brl(lucroUnit) + '</span></b><br>' +
-    'Margem sobre a venda: <b class="' + cor(margem) + '">' + pct(margem) + '</b> | ROI: <b class="' + cor(roi) + '">' + pct(roi) + '</b><br><hr>' +
-    'Investimento total (' + q + ' un.): <b>' + brl(custo * q) + '</b><br>' +
-    'Lucro total estimado: <b class="' + cor(lucroUnit) + '">' + brl(lucroUnit * q) + '</b></div>' + aviso;
-}
-function limparCalc() {
-  ['cNome','cPreco','cBr'].forEach(i => setv(i, ''));
-  setv('cQtd', 1); setv('cExtra', 0); setv('cFrete', 0);
-  preencherPadroesCalc();
-  $('cResultado').innerHTML = '';
-  salvarRascunho();
-}
-
-/* ==================== PRODUTOS ==================== */
-function salvarProduto() {
-  const nome = val('pNome');
-  if (!nome) { alert('Informe o nome do produto.'); return; }
-  const dados = { nome:nome, categoria:val('pCat'), descricao:val('pDesc'), precoRef:num('pPreco'),
-    estoqueMin:Math.max(0, Math.floor(num('pMin'))) };
-  if (editProdutoId) Object.assign(produto(editProdutoId), dados);
-  else db.produtos.push(Object.assign({ id:gerarId() }, dados));
-  cancelarEdicaoProduto();
-  salvar(); salvarRascunho();
-}
-function editarProduto(id) {
-  const p = produto(id);
-  if (!p) return;
-  editProdutoId = id;
-  setv('pNome', p.nome); setv('pCat', p.categoria); setv('pPreco', p.precoRef || '');
-  setv('pMin', p.estoqueMin || 0); setv('pDesc', p.descricao || '');
-  $('tituloProduto').textContent = '✏️ Editando: ' + p.nome;
-  $('btnProduto').textContent = 'Salvar alterações';
-  $('btnCancelarProduto').style.display = 'inline-block';
-  $('cardProduto').classList.add('editando');
-  $('cardProduto').scrollIntoView({ behavior:'smooth' });
-}
-function cancelarEdicaoProduto() {
-  editProdutoId = null;
-  ['pNome','pDesc','pPreco'].forEach(i => setv(i, ''));
-  setv('pMin', 2); setv('pCat', CATEGORIAS[0]);
-  $('tituloProduto').textContent = '📦 Cadastrar produto';
-  $('btnProduto').textContent = 'Salvar produto';
-  $('btnCancelarProduto').style.display = 'none';
-  $('cardProduto').classList.remove('editando');
-}
-function excluirProduto(id) {
-  const temMov = db.compras.some(c => c.produtoId === id) || db.vendas.some(v => v.produtoId === id);
-  if (temMov) { alert('Este produto tem compras ou vendas registradas. Exclua-as antes.'); return; }
-  if (!confirm('Excluir este produto?')) return;
-  if (editProdutoId === id) cancelarEdicaoProduto();
-  db.produtos = db.produtos.filter(p => p.id !== id);
-  salvar();
-}
-function adicionarSugeridos() {
-  const n = adicionarSugeridosEm(db);
-  if (!n) { alert('Todos os produtos sugeridos já estão cadastrados.'); return; }
-  salvar();
-  alert(n + ' produto(s) sugerido(s) adicionado(s).');
-}
-function renderProdutos() {
-  const el = $('listaProdutos');
-  if (!db.produtos.length) { el.innerHTML = '<p class="vazio">Nenhum produto cadastrado.</p>'; return; }
-  const lista = [...db.produtos].sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
-  el.innerHTML = '<table><thead><tr><th>Produto</th><th>Categoria</th><th>Descrição</th><th>Preço ref.</th>' +
-    '<th>Custo médio</th><th>Estoque</th><th>A caminho</th><th>Mínimo</th><th>Situação</th><th></th></tr></thead><tbody>' +
-    lista.map(p => {
-      const b = resumo(p.id);
-      const baixo = p.estoqueMin > 0 && b.estoque <= p.estoqueMin;
-      return '<tr><td><b>' + esc(p.nome) + '</b></td><td>' + esc(p.categoria) + '</td>' +
-        '<td style="white-space:normal;max-width:260px">' + esc(p.descricao) + '</td>' +
-        '<td>' + brl(p.precoRef) + '</td><td>' + (b.custoMedio ? brl(b.custoMedio) : '—') + '</td>' +
-        '<td>' + b.estoque + '</td><td>' + (b.aCaminho || '—') + '</td><td>' + (p.estoqueMin || '—') + '</td>' +
-        '<td>' + (p.estoqueMin > 0 ? '<span class="tag ' + (baixo ? 'baixo' : 'ok') + '">' + (baixo ? 'Repor' : 'OK') + '</span>' : '—') + '</td>' +
-        '<td><button class="btn edit" onclick="editarProduto(\'' + p.id + '\')">✏️ Editar</button>' +
-        '<button class="btn del" onclick="excluirProduto(\'' + p.id + '\')">Excluir</button></td></tr>';
-    }).join('') + '</tbody></table>';
-}
-
-/* ==================== COMPRAS ==================== */
-function lerCompra() {
-  const ehUsd = val('coOrigem') === 'USD';
-  const qtd = Math.floor(num('coQtd'));
-  const cambio = ehUsd ? num('coCambio') : 1;
-  const iof = ehUsd ? num('coIof') : 0;
-  const imposto = ehUsd ? num('coImp') : 0;
-  const preco = num('coPreco'), outros = num('coOutros');
-  const custoUnit = custoUnitario(preco, ehUsd ? 'USD' : 'BRL', cambio, iof, imposto, qtd > 0 ? outros / qtd : 0);
-  return {
-    produtoId:val('coProd'), data:val('coData') || hoje(), qtd:qtd, moeda:ehUsd ? 'USD' : 'BRL',
-    preco:preco, cambio:cambio, iof:iof, imposto:imposto, outros:outros, loja:val('coLoja'),
-    cor:val('coCor'), cliente:val('coCliente'), telefone:val('coTelefone'),
-    dataEntrega:val('coEntrega'), status:val('coStatus'), custoUnit:custoUnit, custoTotal:custoUnit * qtd
-  };
-}
-function previewCompra() {
-  const c = lerCompra(), q = Math.max(1, c.qtd);
-  $('coPreview').innerHTML = 'Custo por unidade: <b>' + brl(c.custoUnit) + '</b> | Custo total do lote: <b>' +
-    brl(c.custoUnit * q) + '</b>' + (c.moeda === 'USD' ? ' | Total em dólar: <b>' + usd(c.preco * q) + '</b>' : '');
-}
-function limparFormCompra() {
-  ['coPreco','coLoja','coCor','coCliente','coTelefone','coEntrega'].forEach(i => setv(i, ''));
-  setv('coQtd', 1); setv('coOutros', 0); setv('coStatus', 'recebido'); setv('coData', hoje());
-  setv('coCambio', db.config.cambio); setv('coIof', db.config.iof); setv('coImp', db.config.imposto);
-}
-function salvarCompra() {
-  const c = lerCompra();
-  if (!c.produtoId) { alert('Cadastre e selecione um produto.'); return; }
-  if (c.qtd < 1 || c.preco <= 0) { alert('Informe a quantidade e o preço de compra.'); return; }
-  if (c.moeda === 'USD' && c.cambio <= 0) { alert('Informe o câmbio.'); return; }
-
-  if (editCompraId) {
-    const atual = db.compras.find(x => x.id === editCompraId);
-    const disp = disponivelLotes(atual.produtoId)[atual.id];
-    const usado = atual.qtd - (typeof disp === 'number' ? Math.max(disp, 0) : atual.qtd);
-    if (c.produtoId !== atual.produtoId && usado > 0) { alert('Este lote já tem vendas. Não é possível trocar o produto.'); return; }
-    if (c.qtd < usado) { alert('Este lote já tem ' + usado + ' unidade(s) vendida(s). A quantidade não pode ser menor que isso.'); return; }
-    Object.assign(atual, c);
-    db.vendas.filter(v => v.compraId === atual.id).forEach(v => { v.custoUnit = atual.custoUnit; v.cor = atual.cor; });
-    cancelarEdicaoCompra();
-  } else {
-    db.compras.push(Object.assign({ id:gerarId() }, c));
-    limparFormCompra();
-  }
-  salvar(); previewCompra(); salvarRascunho();
-}
-function editarCompra(id) {
-  const c = db.compras.find(x => x.id === id);
-  if (!c) return;
-  editCompraId = id;
-  setv('coProd', c.produtoId); setv('coData', c.data); setv('coOrigem', c.moeda); setv('coQtd', c.qtd);
-  setv('coPreco', c.preco); setv('coCambio', c.cambio); setv('coIof', c.iof); setv('coImp', c.imposto);
-  setv('coOutros', c.outros); setv('coCor', c.cor); setv('coCliente', c.cliente); setv('coTelefone', c.telefone);
-  setv('coEntrega', c.dataEntrega); setv('coStatus', c.status); setv('coLoja', c.loja);
-  ajustarOrigemCompra();
-  $('tituloCompra').textContent = '✏️ Editando compra: ' + nomeProd(c.produtoId);
-  $('btnCompra').textContent = 'Salvar alterações';
-  $('btnCancelarCompra').style.display = 'inline-block';
-  $('cardCompra').classList.add('editando');
-  $('cardCompra').scrollIntoView({ behavior:'smooth' });
-  previewCompra();
-}
-function cancelarEdicaoCompra() {
-  editCompraId = null;
-  limparFormCompra();
-  $('tituloCompra').textContent = '🛒 Registrar compra (entrada no estoque)';
-  $('btnCompra').textContent = 'Registrar compra';
-  $('btnCancelarCompra').style.display = 'none';
-  $('cardCompra').classList.remove('editando');
-  ajustarOrigemCompra();
-  previewCompra();
-}
-function duplicarCompra(id) {
-  const c = db.compras.find(x => x.id === id);
-  if (!c) return;
-  cancelarEdicaoCompra();
-  setv('coProd', c.produtoId); setv('coData', hoje()); setv('coOrigem', c.moeda); setv('coQtd', c.qtd);
-  setv('coPreco', c.preco); setv('coCambio', c.cambio); setv('coIof', c.iof); setv('coImp', c.imposto);
-  setv('coOutros', c.outros); setv('coCor', c.cor); setv('coCliente', c.cliente); setv('coTelefone', c.telefone);
-  setv('coLoja', c.loja); setv('coEntrega', ''); setv('coStatus', 'recebido');
-  ajustarOrigemCompra();
-  $('tituloCompra').textContent = '📋 Duplicando compra de ' + dataBR(c.data);
-  $('cardCompra').scrollIntoView({ behavior:'smooth' });
-  previewCompra();
-  alert('Dados copiados. Confira e clique em "Registrar compra".');
-}
-function excluirCompra(id) {
-  const c = db.compras.find(x => x.id === id);
-  if (vendidoDoLote(id) > 0) { alert('Este lote tem vendas vinculadas. Exclua essas vendas antes.'); return; }
-  if (resumo(c.produtoId).estoque - c.qtd < 0) { alert('Não é possível excluir: o estoque ficaria negativo. Exclua as vendas relacionadas antes.'); return; }
-  if (!confirm('Excluir esta compra?')) return;
-  if (editCompraId === id) cancelarEdicaoCompra();
-  db.compras = db.compras.filter(x => x.id !== id);
-  salvar();
-}
-function marcarRecebido(id) {
-  const c = db.compras.find(x => x.id === id);
-  if (!c) return;
-  c.status = 'recebido';
-  if (!c.dataEntrega) c.dataEntrega = hoje();
-  salvar();
-}
-function situacaoEntrega(c) {
-  if (c.status === 'recebido') return '<span class="tag ok">✅ Recebido' + (c.dataEntrega ? ' · ' + dataBR(c.dataEntrega) : '') + '</span>';
-  if (!c.dataEntrega) return '<span class="tag warn">🚚 Sem data</span>';
-  if (c.dataEntrega < hoje()) return '<span class="tag baixo">⏰ Atrasada · ' + dataBR(c.dataEntrega) + '</span>';
-  if (c.dataEntrega === hoje()) return '<span class="tag warn">📦 Chega hoje</span>';
-  return '<span class="tag cor">🚚 Previsão ' + dataBR(c.dataEntrega) + '</span>';
-}
-function renderCompras() {
-  const el = $('listaCompras');
-  if (!db.compras.length) { el.innerHTML = '<p class="vazio">Nenhuma compra registrada.</p>'; return; }
-  const disp = {};
-  db.produtos.forEach(p => Object.assign(disp, disponivelLotes(p.id)));
-  const q = normalizar(val('buscaCompras'));
-  const lista = [...db.compras].filter(c => !q || normalizar([
-    nomeProd(c.produtoId), c.cliente, c.cor, c.loja, c.telefone, dataBR(c.data), c.moeda === 'USD' ? 'US$ dólar paraguai exterior' : 'R$ brasil'
-  ].join(' ')).indexOf(q) > -1).sort((a, b) => b.data.localeCompare(a.data));
-
-  el.innerHTML = '<table><thead><tr><th>Data</th><th>Produto</th><th>Origem</th><th>Cor</th><th>Cliente</th><th>Telefone</th>' +
-    '<th>Qtd.</th><th>Saldo</th><th>Preço un.</th><th>Câmbio</th><th>Custo un. (R$)</th><th>Custo total</th><th>Entrega</th><th>Loja</th><th></th></tr></thead><tbody>' +
-    (lista.length ? lista.map(c => '<tr>' +
-      '<td>' + dataBR(c.data) + '</td><td>' + esc(nomeProd(c.produtoId)) + '</td><td>' + origemTxt(c.moeda) + '</td>' +
-      '<td>' + tagCor(c.cor) + '</td><td>' + (esc(c.cliente) || '<i>Estoque geral</i>') + '</td><td>' + telLink(c.telefone) + '</td>' +
-      '<td>' + c.qtd + '</td><td><b>' + Math.max(disp[c.id] === undefined ? 0 : disp[c.id], 0) + '</b></td>' +
-      '<td>' + dinheiro(c.preco, c.moeda) + '</td><td>' + (c.moeda === 'USD' ? fmtCambio(c.cambio) : '—') + '</td>' +
-      '<td>' + brl(c.custoUnit) + '</td><td><b>' + brl(c.custoTotal) + '</b></td><td>' + situacaoEntrega(c) + '</td>' +
-      '<td>' + esc(c.loja) + '</td><td>' +
-      (c.status === 'aguardando' ? '<button class="btn ok" onclick="marcarRecebido(\'' + c.id + '\')" title="Marcar como recebido">✅</button>' : '') +
-      '<button class="btn dup" onclick="duplicarCompra(\'' + c.id + '\')" title="Duplicar compra">📋</button>' +
-      '<button class="btn edit" onclick="editarCompra(\'' + c.id + '\')">✏️ Editar</button>' +
-      '<button class="btn del" onclick="excluirCompra(\'' + c.id + '\')">Excluir</button></td></tr>').join('')
-      : '<tr><td colspan="15" class="vazio">Nenhuma compra encontrada.</td></tr>') +
-    '</tbody><tfoot><tr><td colspan="11">Total gasto' + (q ? ' (filtrado)' : '') + '</td><td>' +
-    brl(soma(lista, c => c.custoTotal)) + '</td><td colspan="3"></td></tr></tfoot></table>';
-}
-
-/* ==================== VENDAS ==================== */
-const rotuloLote = (l, d) => [
-  dataBR(l.data), l.cor ? 'Cor: ' + l.cor : 'Sem cor',
-  l.cliente ? 'Reservado: ' + l.cliente : 'Estoque geral', 'Saldo: ' + d, 'Custo: ' + brl(l.custoUnit),
-  l.status === 'aguardando' ? '🚚 A caminho' : ''
-].filter(Boolean).join(' · ');
-
-function renderLotes() {
-  const s = $('vLote'), pid = val('vProd'), atual = s.value;
-  if (!pid) { s.innerHTML = '<option value="">— Selecione um produto —</option>'; return; }
-  const disp = disponivelLotes(pid, editVendaId);
-  const vendaEd = editVendaId ? db.vendas.find(v => v.id === editVendaId) : null;
-  const lotes = db.compras
-    .filter(c => c.produtoId === pid && (disp[c.id] > 0 || (vendaEd && vendaEd.compraId === c.id)))
-    .sort((a, b) => a.data.localeCompare(b.data));
-  s.innerHTML = lotes.length
-    ? lotes.map(l => '<option value="' + l.id + '">' + esc(rotuloLote(l, Math.max(disp[l.id], 0))) + '</option>').join('')
-    : '<option value="">— Sem estoque para este produto —</option>';
-  if (lotes.some(l => l.id === atual)) s.value = atual;
-}
-function aoTrocarLote() {
-  const l = db.compras.find(c => c.id === val('vLote'));
-  if (l && l.cliente) {
-    setv('vCliente', l.cliente);
-    setv('vTelefone', l.telefone || buscarTelefone(l.cliente));
-  }
-  previewVenda();
-}
-function previewVenda() {
-  const pid = val('vProd'), l = db.compras.find(c => c.id === val('vLote'));
-  const el = $('vPreview');
-  if (!pid || !l) { el.innerHTML = pid ? 'Nenhum lote com saldo disponível.' : ''; return; }
-  const d = disponivelLotes(pid, editVendaId)[l.id];
-  const saldo = Math.max(typeof d === 'number' ? d : 0, 0);
-  const q = Math.max(1, num('vQtd')), receita = num('vPreco') * q;
-  const taxa = receita * num('vTaxa') / 100, frete = num('vFrete');
-  const lucro = receita - taxa - frete - l.custoUnit * q;
-  el.innerHTML = 'Lote: ' + tagCor(l.cor) + (l.cliente ? ' · Reservado para <b>' + esc(l.cliente) + '</b>' : '') +
-    (l.status === 'aguardando' ? ' · <span class="tag warn">🚚 A caminho</span>' : '') +
-    ' · Saldo do lote: <b>' + saldo + '</b> | Estoque total: <b>' + resumo(pid).estoque + '</b> | Custo unitário: <b>' + brl(l.custoUnit) + '</b><br>' +
-    'Receita: <b>' + brl(receita) + '</b> | Taxa: ' + brl(taxa) + ' | Frete: ' + brl(frete) +
-    ' | Lucro estimado: <b class="' + cor(lucro) + '">' + brl(lucro) + '</b> (' + pct(receita ? lucro / receita * 100 : 0) + ')';
-}
-function limparFormVenda() {
-  setv('vQtd', 1); setv('vFrete', 0); setv('vCliente', ''); setv('vTelefone', ''); setv('vData', hoje());
-  const p = produto(val('vProd'));
-  setv('vPreco', (p && p.precoRef) ? p.precoRef : '');
-}
-function salvarVenda() {
-  const produtoId = val('vProd'), qtd = Math.floor(num('vQtd')), preco = num('vPreco');
-  const lote = db.compras.find(c => c.id === val('vLote'));
-  if (!produtoId) { alert('Selecione um produto.'); return; }
-  if (!lote) { alert('Selecione um lote com saldo disponível.'); return; }
-  if (qtd < 1 || preco <= 0) { alert('Informe a quantidade e o preço de venda.'); return; }
-  const d = disponivelLotes(produtoId, editVendaId)[lote.id];
-  const saldo = typeof d === 'number' ? d : 0;
-  if (qtd > saldo) { alert('Saldo insuficiente neste lote. Disponível: ' + Math.max(saldo, 0) + ' unidade(s).'); return; }
-  const cliente = val('vCliente');
-  if (lote.cliente && cliente && lote.cliente.toLowerCase() !== cliente.toLowerCase()
-      && !confirm('Este lote está reservado para "' + lote.cliente + '". Vender para "' + cliente + '" mesmo assim?')) return;
-
-  const receita = preco * qtd;
-  const dados = {
-    produtoId:produtoId, compraId:lote.id, cor:lote.cor, custoUnit:lote.custoUnit, data:val('vData') || hoje(),
-    qtd:qtd, preco:preco, canal:val('vCanal'), taxaPct:num('vTaxa'), taxaValor:receita * num('vTaxa') / 100,
-    frete:num('vFrete'), cliente:cliente, telefone:val('vTelefone')
-  };
-  if (editVendaId) {
-    const v = db.vendas.find(x => x.id === editVendaId);
-    if (v) Object.assign(v, dados);
-    cancelarEdicaoVenda();
-  } else {
-    db.vendas.push(Object.assign({ id:gerarId() }, dados));
-    limparFormVenda();
-  }
-  salvar(); previewVenda(); salvarRascunho();
-}
-function editarVenda(id) {
-  const v = db.vendas.find(x => x.id === id);
-  if (!v) return;
-  editVendaId = id;
-  setv('vProd', v.produtoId);
-  renderLotes();
-  if (v.compraId) setv('vLote', v.compraId);
-  setv('vData', v.data); setv('vQtd', v.qtd); setv('vPreco', v.preco); setv('vCanal', v.canal);
-  setv('vTaxa', (v.taxaPct === undefined || v.taxaPct === null) ? db.config.taxa : v.taxaPct);
-  setv('vFrete', v.frete); setv('vCliente', v.cliente); setv('vTelefone', v.telefone);
-  $('tituloVenda').textContent = '✏️ Editando venda: ' + nomeProd(v.produtoId);
-  $('btnVenda').textContent = 'Salvar alterações';
-  $('btnCancelarVenda').style.display = 'inline-block';
-  $('cardVenda').classList.add('editando');
-  $('cardVenda').scrollIntoView({ behavior:'smooth' });
-  previewVenda();
-}
-function cancelarEdicaoVenda() {
-  editVendaId = null;
-  limparFormVenda();
-  $('tituloVenda').textContent = '💰 Registrar venda (saída do estoque)';
-  $('btnVenda').textContent = 'Registrar venda';
-  $('btnCancelarVenda').style.display = 'none';
-  $('cardVenda').classList.remove('editando');
-  renderLotes(); previewVenda();
-}
-function excluirVenda(id) {
-  if (!confirm('Excluir esta venda? As unidades voltarão ao lote de origem.')) return;
-  if (editVendaId === id) cancelarEdicaoVenda();
-  db.vendas = db.vendas.filter(v => v.id !== id);
-  salvar();
-}
-function tabelaVendas(lista, comAcoes) {
-  if (!lista.length) return '<p class="vazio">Nenhuma venda encontrada.</p>';
-  lista = [...lista].sort((a, b) => b.data.localeCompare(a.data));
-  const totalLucro = soma(lista, lucroVenda);
-  return '<table><thead><tr><th>Data</th><th>Produto</th><th>Cor</th><th>Cliente</th><th>Telefone</th><th>Qtd.</th>' +
-    '<th>Preço un.</th><th>Custo un.</th><th>Receita</th><th>Canal</th><th>Taxa</th><th>Frete</th><th>Lucro</th>' +
-    (comAcoes ? '<th></th>' : '') + '</tr></thead><tbody>' +
-    lista.map(v => {
-      const lucro = lucroVenda(v);
-      return '<tr><td>' + dataBR(v.data) + '</td><td>' + esc(nomeProd(v.produtoId)) + '</td><td>' + tagCor(v.cor) + '</td>' +
-        '<td>' + (esc(v.cliente) || '—') + '</td><td>' + telLink(v.telefone) + '</td><td>' + v.qtd + '</td>' +
-        '<td>' + brl(v.preco) + '</td><td>' + brl(custoVenda(v)) + '</td><td>' + brl(v.preco * v.qtd) + '</td>' +
-        '<td>' + esc(v.canal) + '</td><td>' + brl(v.taxaValor) + '</td><td>' + brl(v.frete) + '</td>' +
-        '<td class="' + cor(lucro) + '"><b>' + brl(lucro) + '</b></td>' +
-        (comAcoes ? '<td><button class="btn edit" onclick="editarVenda(\'' + v.id + '\')">✏️ Editar</button>' +
-          '<button class="btn del" onclick="excluirVenda(\'' + v.id + '\')">Excluir</button></td>' : '') + '</tr>';
-    }).join('') +
-    '</tbody><tfoot><tr><td colspan="5">Totais</td><td>' + soma(lista, v => v.qtd) + '</td><td colspan="2"></td>' +
-    '<td>' + brl(soma(lista, v => v.preco * v.qtd)) + '</td><td></td>' +
-    '<td>' + brl(soma(lista, v => v.taxaValor)) + '</td><td>' + brl(soma(lista, v => v.frete)) + '</td>' +
-    '<td class="' + cor(totalLucro) + '">' + brl(totalLucro) + '</td>' + (comAcoes ? '<td></td>' : '') + '</tr></tfoot></table>';
-}
-function renderVendas() {
-  const q = normalizar(val('buscaVendas'));
-  const lista = db.vendas.filter(v => !q || normalizar([
-    nomeProd(v.produtoId), v.cliente, v.cor, v.canal, v.telefone, dataBR(v.data)
-  ].join(' ')).indexOf(q) > -1);
-  $('listaVendas').innerHTML = tabelaVendas(lista, true);
-}
-function buscarTelefone(nome) {
-  if (!nome) return '';
-  const n = nome.toLowerCase();
-  const regs = db.compras.concat(db.vendas)
-    .filter(r => r.telefone && String(r.cliente || '').toLowerCase() === n)
-    .sort((a, b) => b.data.localeCompare(a.data));
-  return regs.length ? regs[0].telefone : '';
-}
-
-/* ==================== BALANÇO ==================== */
-function filtros() {
-  return { ini:val('fIni'), fim:val('fFim'), cli:normalizar(val('fCliente')), prod:val('fProd'), cat:val('fCat'), ordem:val('fOrdem') };
-}
-function passa(item, f) {
-  if (f.ini && item.data < f.ini) return false;
-  if (f.fim && item.data > f.fim) return false;
-  if (f.prod && item.produtoId !== f.prod) return false;
-  if (f.cat && catDe(item.produtoId) !== f.cat) return false;
-  if (f.cli && normalizar(item.cliente).indexOf(f.cli) < 0) return false;
-  return true;
-}
-function dadosBalanco() {
-  const f = filtros();
-  const comprasF = db.compras.filter(c => passa(c, f));
-  const vendasF = db.vendas.filter(v => passa(v, f));
-  const filtraMov = !!(f.ini || f.fim || f.cli);
-  const ordens = {
-    lucro:(a, b) => b.b.lucro - a.b.lucro,
-    margem:(a, b) => b.b.margem - a.b.margem,
-    receita:(a, b) => b.b.receita - a.b.receita,
-    vendidos:(a, b) => b.b.qtdVendida - a.b.qtdVendida,
-    gasto:(a, b) => b.b.gasto - a.b.gasto,
-    nome:(a, b) => a.p.nome.localeCompare(b.p.nome)
-  };
-  const linhas = db.produtos
-    .filter(p => (!f.prod || p.id === f.prod) && (!f.cat || p.categoria === f.cat))
-    .map(p => ({ p:p, b:resumo(p.id, comprasF, vendasF) }))
-    .filter(x => filtraMov ? (x.b.qtdComprada || x.b.qtdVendida) : (x.b.qtdComprada || x.b.qtdVendida || x.b.estoque))
-    .sort(ordens[f.ordem] || ordens.lucro);
-  return { vendasF:vendasF, linhas:linhas, t:somarResumos(linhas.map(x => x.b)) };
-}
-const kpi = (titulo, valor, classe) => '<div class="kpi"><span>' + titulo + '</span><strong class="' + (classe || '') + '">' + valor + '</strong></div>';
-
-function renderBalanco() {
-  const r = dadosBalanco(), vendasF = r.vendasF, linhas = r.linhas, t = r.t;
-
-  $('kpisBalanco').innerHTML =
-    kpi('💸 Gasto em compras (filtro)', brl(t.gasto)) +
-    kpi('💵 Receita (filtro)', brl(t.receita)) +
-    kpi('🧾 Taxas e fretes', brl(t.taxas + t.fretes)) +
-    kpi('📦 Custo dos vendidos', brl(t.cmv)) +
-    kpi('✅ Lucro líquido', brl(t.lucro), cor(t.lucro)) +
-    kpi('📊 Margem', pct(t.margem), cor(t.margem)) +
-    kpi('🔢 Unidades vendidas', t.qtdVendida);
-
-  $('tabelaBalanco').innerHTML = linhas.length
-    ? '<table><thead><tr><th>Produto</th><th>Categoria</th><th>Comprado</th><th>Gasto</th><th>Preço un. compra</th>' +
-      '<th>Custo un. médio (R$)</th><th>Vendido</th><th>Receita</th><th>Taxas + fretes</th><th>Custo vendido</th>' +
-      '<th>Lucro</th><th>Margem</th><th>Estoque atual</th><th>Valor em estoque</th></tr></thead><tbody>' +
-      linhas.map(x => '<tr><td><b>' + esc(x.p.nome) + '</b></td><td>' + esc(x.p.categoria) + '</td>' +
-        '<td>' + x.b.qtdComprada + '</td><td>' + brl(x.b.gasto) + '</td><td>' + precoOrigTxt(x.b) + '</td>' +
-        '<td>' + brl(x.b.custoMedio) + '</td><td>' + x.b.qtdVendida + '</td><td>' + brl(x.b.receita) + '</td>' +
-        '<td>' + brl(x.b.taxas + x.b.fretes) + '</td><td>' + brl(x.b.cmv) + '</td>' +
-        '<td class="' + cor(x.b.lucro) + '"><b>' + brl(x.b.lucro) + '</b></td>' +
-        '<td class="' + cor(x.b.margem) + '">' + pct(x.b.margem) + '</td>' +
-        '<td>' + x.b.estoque + '</td><td>' + brl(x.b.valorEstoque) + '</td></tr>').join('') +
-      '</tbody><tfoot><tr><td colspan="2">TOTAL</td><td>' + t.qtdComprada + '</td><td>' + brl(t.gasto) +
-      '</td><td colspan="2"></td><td>' + t.qtdVendida + '</td><td>' + brl(t.receita) + '</td>' +
-      '<td>' + brl(t.taxas + t.fretes) + '</td><td>' + brl(t.cmv) + '</td>' +
-      '<td class="' + cor(t.lucro) + '">' + brl(t.lucro) + '</td><td class="' + cor(t.margem) + '">' + pct(t.margem) +
-      '</td><td>' + t.estoque + '</td><td>' + brl(t.valorEstoque) + '</td></tr></tfoot></table>'
-    : '<p class="vazio">Nenhum resultado para os filtros escolhidos.</p>';
-
-  /* Resultado por mês */
-  const meses = {};
-  vendasF.forEach(v => {
-    const k = v.data.slice(0, 7);
-    const m = meses[k] || (meses[k] = { pedidos:0, qtd:0, receita:0, lucro:0 });
-    m.pedidos++; m.qtd += v.qtd; m.receita += v.preco * v.qtd; m.lucro += lucroVenda(v);
-  });
-  const chaves = Object.keys(meses).sort().reverse();
-  const maior = chaves.length ? Math.max.apply(null, chaves.map(k => Math.abs(meses[k].lucro))) : 0;
-  const nomeMes = k => {
-    const p = k.split('-');
-    const n = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-    return n[Number(p[1]) - 1] + '/' + p[0];
-  };
-  $('tabelaMes').innerHTML = chaves.length
-    ? '<table><thead><tr><th>Mês</th><th>Pedidos</th><th>Unidades</th><th>Receita</th><th>Lucro</th><th>Margem</th><th>Comparativo</th></tr></thead><tbody>' +
-      chaves.map(k => {
-        const m = meses[k], margem = m.receita ? m.lucro / m.receita * 100 : 0;
-        const larg = maior ? Math.max(2, Math.round(Math.abs(m.lucro) / maior * 100)) : 0;
-        return '<tr><td><b>' + nomeMes(k) + '</b></td><td>' + m.pedidos + '</td><td>' + m.qtd + '</td>' +
-          '<td>' + brl(m.receita) + '</td><td class="' + cor(m.lucro) + '"><b>' + brl(m.lucro) + '</b></td>' +
-          '<td class="' + cor(margem) + '">' + pct(margem) + '</td>' +
-          '<td><div class="barra"><span class="' + (m.lucro >= 0 ? 'b-pos' : 'b-neg') + '" style="width:' + larg + '%"></span></div></td></tr>';
-      }).join('') +
-      '</tbody><tfoot><tr><td>Total</td><td>' + soma(chaves, k => meses[k].pedidos) + '</td><td>' +
-      soma(chaves, k => meses[k].qtd) + '</td><td>' + brl(soma(chaves, k => meses[k].receita)) + '</td>' +
-      '<td class="' + cor(soma(chaves, k => meses[k].lucro)) + '">' + brl(soma(chaves, k => meses[k].lucro)) +
-      '</td><td colspan="2"></td></tr></tfoot></table>'
-    : '<p class="vazio">Nenhuma venda no período.</p>';
-
-  /* Por categoria */
-  const cats = {};
-  linhas.forEach(x => {
-    const c = cats[x.p.categoria] || (cats[x.p.categoria] = { gasto:0, receita:0, lucro:0, vendidos:0, estoque:0 });
-    c.gasto += x.b.gasto; c.receita += x.b.receita; c.lucro += x.b.lucro;
-    c.vendidos += x.b.qtdVendida; c.estoque += x.b.estoque;
-  });
-  const entradasCat = Object.keys(cats).sort((a, b) => cats[b].lucro - cats[a].lucro);
-  $('tabelaCategoria').innerHTML = entradasCat.length
-    ? '<table><thead><tr><th>Categoria</th><th>Gasto</th><th>Vendidos</th><th>Receita</th><th>Lucro</th><th>Margem</th><th>Estoque</th></tr></thead><tbody>' +
-      entradasCat.map(n => {
-        const c = cats[n];
-        return '<tr><td><b>' + esc(n) + '</b></td><td>' + brl(c.gasto) + '</td><td>' + c.vendidos + '</td>' +
-          '<td>' + brl(c.receita) + '</td><td class="' + cor(c.lucro) + '">' + brl(c.lucro) + '</td>' +
-          '<td>' + pct(c.receita ? c.lucro / c.receita * 100 : 0) + '</td><td>' + c.estoque + '</td></tr>';
-      }).join('') + '</tbody></table>'
-    : '<p class="vazio">Sem dados.</p>';
-
-  /* Agrupamento de vendas */
-  const agrupar = chave => {
-    const g = {};
-    vendasF.forEach(v => {
-      const k = chave(v);
-      const x = g[k] || (g[k] = { qtd:0, receita:0, lucro:0, pedidos:0 });
-      x.qtd += v.qtd; x.receita += v.preco * v.qtd; x.lucro += lucroVenda(v); x.pedidos++;
+  </header>
+
+  <main>
+    <section class="hero" id="inicio">
+      <div class="wrap hero-grid">
+        <div class="hero-content reveal visible">
+          <span class="eyebrow">Gestão que acompanha seu ritmo</span>
+          <h1>Venda com clareza. <em>Cresça com controle.</em></h1>
+          <p class="hero-copy">Compras, estoque, vendas, clientes, fornecedores e pedidos conectados em um só lugar. Saiba quanto cada produto realmente custa — e acompanhe cada etapa da operação.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="app.html">Acessar o Gestor <span class="arrow">↗</span></a>
+            <a class="btn btn-ghost" href="#recursos">Explorar recursos <span class="arrow">↓</span></a>
+          </div>
+          <div class="hero-note"><span class="note-dot"></span> Para quem compra e revende produtos nacionais ou importados.</div>
+          <div class="hero-foot"><span>Controle por lote</span><span>Lucro real</span><span>Visão do negócio</span></div>
+        </div>
+        <div class="hero-visual reveal delay-2" aria-label="Prévia ilustrativa do painel de gestão">
+          <div class="dashboard">
+            <div class="dash-top"><div class="dash-brand"><i>GV</i> Visão geral</div><div class="dash-user"><span>Prévia ilustrativa</span><span class="avatar">GV</span></div></div>
+            <div class="dash-title"><strong>Resumo do negócio</strong><span>Visão consolidada</span></div>
+            <div class="dash-kpis">
+              <div class="dash-kpi"><small>Receita de vendas</small><b>R$ 18.450</b><em>↗ Acompanhe suas vendas</em></div>
+              <div class="dash-kpi"><small>Lucro líquido</small><b>R$ 4.820</b><em>✓ Após custos e taxas</em></div>
+              <div class="dash-kpi"><small>Itens em estoque</small><b>126 un.</b><em>↗ Posição atual</em></div>
+            </div>
+            <div class="dash-lower">
+              <div class="chart-card"><div class="mini-card-title">Movimento de vendas <span>Exemplo visual</span></div><div class="chart" aria-hidden="true"><i class="bar" style="height:34%"></i><i class="bar" style="height:49%"></i><i class="bar" style="height:42%"></i><i class="bar" style="height:64%"></i><i class="bar" style="height:56%"></i><i class="bar" style="height:78%"></i><i class="bar" style="height:68%"></i><i class="bar" style="height:94%"></i></div><div class="chart-labels"><span>SEM 01</span><span>SEM 02</span><span>SEM 03</span><span>SEM 04</span></div></div>
+              <div class="stock-card"><div class="mini-card-title">Estoque <span>Exemplo</span></div><div class="stock-list">
+                <div class="stock-row"><span class="stock-icon">📱</span><div class="stock-meta"><b>Smartphones</b><small>18 unidades</small></div><span class="stock-pill">OK</span></div>
+                <div class="stock-row"><span class="stock-icon">🎧</span><div class="stock-meta"><b>Áudio</b><small>07 unidades</small></div><span class="stock-pill">OK</span></div>
+                <div class="stock-row"><span class="stock-icon">🎮</span><div class="stock-meta"><b>Games</b><small>03 unidades</small></div><span class="stock-pill">Baixo</span></div>
+              </div></div>
+            </div>
+          </div>
+          <div class="floating-tag profit"><span class="tag-icon">↗</span>Resultado por venda<b>Lucro acompanhado</b></div>
+          <div class="floating-tag sync"><span class="tag-icon">☁</span>Seus dados organizados<b>Local ou nuvem*</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof-strip" aria-label="Principais áreas do sistema">
+      <div class="wrap proof-inner">
+        <div class="proof-label">Tudo conectado para você decidir melhor.</div>
+        <div class="proof-item"><span class="proof-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></span>Produtos e estoque</div>
+        <div class="proof-item"><span class="proof-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16v14H4zM8 3v6m8-6v6M4 11h16"/></svg></span>Compras e vendas</div>
+        <div class="proof-item"><span class="proof-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 3 8-9M15 5h6v6"/></svg></span>Lucro e indicadores</div>
+      </div>
+    </section>
+
+    <section class="section features" id="recursos">
+      <div class="wrap">
+        <div class="section-head reveal"><span class="eyebrow">Tudo sob controle</span><h2>Menos planilhas soltas.<br>Mais visão do negócio.</h2><p>Organize a operação do primeiro custo ao pós-venda. Cadastros, identificação de produtos, pedidos e movimentações ajudam a acompanhar o que acontece no negócio.</p></div>
+        <div class="feature-grid">
+          <article class="feature-card reveal"><span class="feature-num">01</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.2l8 4.6"/></svg></div><h3>Produtos e estoque</h3><p>Cadastre produtos, categorias, preços de referência e níveis mínimos. Saiba o que está disponível e o que precisa de reposição.</p></article>
+          <article class="feature-card reveal delay-1"><span class="feature-num">02</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M3 7h18l-2 13H5L3 7ZM8 7V5a4 4 0 0 1 8 0v2M8 12h8"/></svg></div><h3>Compras por lote</h3><p>Registre origem, fornecedor, quantidade, cor ou variação, custos extras e cliente reservado em cada lote.</p></article>
+          <article class="feature-card reveal delay-2"><span class="feature-num">03</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h3M16 15l2 2 3-4"/></svg></div><h3>Vendas organizadas</h3><p>Registre cada saída vinculada ao lote correto, com canal, cliente, taxas, frete e telefone para contato.</p></article>
+          <article class="feature-card reveal"><span class="feature-num">04</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M3 7h13l3 4h2v7h-3M7 18h8M7 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM20 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM16 7v4h6"/></svg></div><h3>Entregas acompanhadas</h3><p>Visualize compras a caminho, previsões de entrega e reservas vinculadas aos clientes.</p></article>
+          <article class="feature-card reveal delay-1"><span class="feature-num">05</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M3 17 9 11l4 4 8-9M15 6h6v6M4 21h16"/></svg></div><h3>Lucro sem achismo</h3><p>Considere custo do lote, taxas do canal e frete para acompanhar lucro, margem e retorno estimado.</p></article>
+          <article class="feature-card reveal delay-2"><span class="feature-num">06</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6M4 5l2-2 2 2M16 19l2 2 2-2"/></svg></div><h3>Compras em reais ou dólar</h3><p>Calcule compras nacionais e internacionais com câmbio, IOF, imposto de importação e custos adicionais.</p></article>
+          <article class="feature-card reveal"><span class="feature-num">07</span><div class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"/></svg></div><h3>Clientes e fornecedores</h3><p>Centralize contatos, documentos, histórico de pedidos e compras em cadastros próprios, conectados às operações.</p></article>
+          <article class="feature-card reveal delay-1"><span class="feature-num">08</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM7 8h10M7 12h10M7 16h6"/></svg></div><h3>SKU e código de barras</h3><p>Identifique cada produto com código interno e EAN/GTIN. Localize itens rapidamente durante o registro de vendas.</p></article>
+          <article class="feature-card reveal delay-2"><span class="feature-num">09</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 9h4M7 13h10M7 17h6M16 5v4l2-2 2 2"/></svg></div><h3>Pedidos e expedição</h3><p>Acompanhe o status do pedido, a situação do pagamento, a forma de recebimento e o código de rastreio.</p></article>
+          <article class="feature-card reveal"><span class="feature-num">10</span><div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M5 4v16M19 4v16M5 8h14M5 16h14M9 8v8M15 8v8"/></svg></div><h3>Movimentações rastreáveis</h3><p>Consulte registros de entrada e saída associados a compras, vendas e correções de operações.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section workflow" id="como-funciona">
+      <div class="wrap workflow-grid">
+        <div class="workflow-copy reveal"><span class="eyebrow">Uma rotina mais simples</span><h2>Do fornecedor ao lucro. Sem perder o fio.</h2><p>O fluxo do sistema acompanha a operação de quem revende: cadastre o produto, registre a entrada, acompanhe o lote e dê baixa quando vender.</p><a class="btn btn-dark" href="app.html">Começar a organizar <span class="arrow">↗</span></a></div>
+        <div class="steps">
+          <article class="step reveal"><span class="step-number">01</span><div><h3>Cadastre seus produtos</h3><p>Monte seu catálogo com categorias, descrições e preços de referência.</p></div><span class="step-arrow">↗</span></article>
+          <article class="step reveal delay-1"><span class="step-number">02</span><div><h3>Registre as compras</h3><p>Adicione quantidades, custos, origem e detalhes de cada lote.</p></div><span class="step-arrow">↗</span></article>
+          <article class="step reveal delay-2"><span class="step-number">03</span><div><h3>Controle as vendas</h3><p>Associe a venda ao lote e acompanhe taxas, frete e cliente.</p></div><span class="step-arrow">↗</span></article>
+          <article class="step reveal delay-3"><span class="step-number">04</span><div><h3>Analise seus resultados</h3><p>Compare produtos, canais, clientes e períodos para decidir os próximos passos.</p></div><span class="step-arrow">✓</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section calculator" id="calculadora">
+      <div class="wrap">
+        <div class="section-head reveal"><span class="eyebrow">Faça uma simulação</span><h2>Quanto realmente sobra em cada venda?</h2><p>Teste os custos, taxas e frete. A calculadora mostra uma estimativa de lucro por unidade e no lote inteiro.</p></div>
+        <div class="calc-shell reveal delay-1">
+          <div class="calc-form">
+            <div class="calc-heading"><h3>Simulador de lucro</h3><span class="demo-badge">Demonstração interativa</span></div>
+            <div class="calc-fields">
+              <div class="field"><label for="currency">Moeda da compra</label><select id="currency"><option value="BRL">Real (R$)</option><option value="USD">Dólar (US$)</option></select></div>
+              <div class="field"><label for="quantity">Quantidade</label><input id="quantity" type="number" min="1" step="1" value="5" inputmode="numeric"></div>
+              <div class="field"><label for="purchase">Preço de compra / un.</label><div class="input-with-prefix"><span id="purchasePrefix">R$</span><input id="purchase" type="number" min="0" step="0.01" value="1200" inputmode="decimal"></div></div>
+              <div class="field"><label for="sale">Preço de venda / un.</label><div class="input-with-prefix"><span>R$</span><input id="sale" type="number" min="0" step="0.01" value="1890" inputmode="decimal"></div></div>
+              <div class="field usd-only" hidden><label for="exchange">Câmbio (R$ por US$)</label><input id="exchange" type="number" min="0" step="0.01" value="5.70" inputmode="decimal"></div>
+              <div class="field usd-only" hidden><label for="iof">IOF (%)</label><input id="iof" type="number" min="0" step="0.01" value="3.5" inputmode="decimal"></div>
+              <div class="field usd-only" hidden><label for="importTax">Imposto de importação (%)</label><input id="importTax" type="number" min="0" step="0.01" value="25" inputmode="decimal"></div>
+              <div class="field"><label for="extra">Outros custos / un. (R$)</label><input id="extra" type="number" min="0" step="0.01" value="25" inputmode="decimal"></div>
+              <div class="field"><label for="fee">Taxa do canal (%)</label><input id="fee" type="number" min="0" step="0.01" value="16" inputmode="decimal"></div>
+              <div class="field"><label for="shipping">Frete e embalagem / un. (R$)</label><input id="shipping" type="number" min="0" step="0.01" value="25" inputmode="decimal"></div>
+            </div>
+            <p class="calc-helper">Altere qualquer campo para atualizar o resultado. A simulação é ilustrativa e não substitui a apuração de tributos ou custos específicos da sua operação.</p>
+          </div>
+          <aside class="calc-result" aria-live="polite">
+            <div><span class="result-label">Lucro líquido estimado por unidade</span><div class="result-value" id="profitUnit">R$ 337,60</div><div class="result-sub" id="resultMessage">Depois do custo, da taxa do canal e do frete informado.</div></div>
+            <hr class="result-divider">
+            <div class="result-stats"><div class="result-stat"><span>Margem estimada</span><strong id="marginValue">17,9%</strong></div><div class="result-stat"><span>Lucro no lote</span><strong id="profitTotal">R$ 1.688,00</strong></div><div class="result-stat"><span>Custo real / unidade</span><strong id="unitCost">R$ 1.225,00</strong></div><div class="result-stat"><span>Taxa do canal / unidade</span><strong id="feeValue">R$ 302,40</strong></div></div>
+            <div class="result-foot" id="calcFoot">Valores calculados com os dados inseridos. O resultado real depende das condições da compra e da venda.</div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section insights">
+      <div class="wrap insight-grid">
+        <div class="insight-text reveal"><span class="eyebrow">Informação para decidir</span><h2>Enxergue o resultado além do faturamento.</h2><p>Faturar é importante. Saber o que virou lucro é essencial. Use os relatórios para entender a rentabilidade de cada parte da operação.</p>
+          <ul class="insight-list"><li><span class="check">✓</span><span>Compare o desempenho de produtos e categorias.</span></li><li><span class="check">✓</span><span>Analise resultados por mês, cliente e canal de venda.</span></li><li><span class="check">✓</span><span>Consulte margem, custos, taxas, fretes e valor parado em estoque.</span></li><li><span class="check">✓</span><span>Filtre períodos e exporte o balanço para CSV.</span></li></ul>
+          <a class="btn btn-dark" href="app.html">Ver o painel completo <span class="arrow">↗</span></a>
+        </div>
+        <div class="insight-visual reveal delay-2" aria-label="Exemplo ilustrativo de relatório de resultados">
+          <div class="report-card"><div class="report-top"><b>Visão de desempenho</b><span>Exemplo ilustrativo</span></div>
+            <div class="report-metrics"><div class="report-metric"><small>Lucro por produto</small><strong>Detalhado</strong><em>Resultado por lote</em></div><div class="report-metric"><small>Resultado mensal</small><strong>Comparável</strong><em>Período a período</em></div></div>
+            <div class="report-bars"><div class="report-bars-title">Exemplo de comparação por canal</div>
+              <div class="report-bar-row"><span>Marketplace</span><div class="report-bar-bg"><div class="report-bar-fill" style="width:87%"></div></div><b>87%</b></div>
+              <div class="report-bar-row"><span>Loja própria</span><div class="report-bar-bg"><div class="report-bar-fill" style="width:68%"></div></div><b>68%</b></div>
+              <div class="report-bar-row"><span>Social</span><div class="report-bar-bg"><div class="report-bar-fill" style="width:48%"></div></div><b>48%</b></div>
+            </div>
+          </div><div class="insight-note">Visual conceitual: os resultados exibidos no sistema dependem dos seus lançamentos.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="duvidas">
+      <div class="wrap faq-grid">
+        <div class="faq-intro reveal"><span class="eyebrow">Perguntas frequentes</span><h2>O que você precisa saber.</h2><p>Entenda como funciona o acesso, o armazenamento e o controle das suas operações.</p></div>
+        <div class="faq-list reveal delay-1">
+          <article class="faq-item open"><button class="faq-question" aria-expanded="true"><span>O sistema controla compras nacionais e importadas?</span><span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Sim. É possível registrar compras em reais ou em dólares, informando câmbio, IOF, imposto de importação e outros custos para compor o custo unitário estimado.</p></div></div></article>
+          <article class="faq-item"><button class="faq-question" aria-expanded="false"><span>Consigo acompanhar o estoque por lote?</span><span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Sim. Cada compra gera um lote com saldo próprio. Você pode diferenciar cor ou variação, reservar itens para clientes e vincular as vendas ao lote de origem.</p></div></div></article>
+          <article class="faq-item"><button class="faq-question" aria-expanded="false"><span>Como o lucro é calculado?</span><span class="faq-plus">+</span></button><div class="faq-answer"><div><p>O cálculo considera a receita da venda, o custo dos itens vendidos, as taxas do canal e os fretes registrados. Os relatórios também apresentam margem e outros indicadores.</p></div></div></article>
+          <article class="faq-item"><button class="faq-question" aria-expanded="false"><span>Posso acessar em outro computador ou celular?</span><span class="faq-plus">+</span></button><div class="faq-answer"><div><p>O sistema possui modo local e integração com Firebase para login e sincronização na nuvem. O acesso entre aparelhos depende da configuração e das regras do projeto Firebase.</p></div></div></article>
+          <article class="faq-item"><button class="faq-question" aria-expanded="false"><span>Posso fazer backup dos meus dados?</span><span class="faq-plus">+</span></button><div class="faq-answer"><div><p>Sim. O sistema permite baixar e restaurar backup em JSON e exportar o balanço filtrado em CSV. Mesmo usando sincronização na nuvem, mantenha cópias de segurança periódicas.</p></div></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap"><div class="closing-card reveal"><div class="closing-copy"><span class="eyebrow">Seu próximo passo</span><h2>Transforme números em decisões melhores.</h2><p>Organize sua operação e acompanhe o que realmente importa: custo, estoque, venda e lucro.</p></div><a class="btn" href="app.html">Acessar o sistema <span class="arrow">↗</span></a></div></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap footer-inner"><div><a class="brand" href="#inicio"><span class="brand-mark">GV</span><span>Gestor de Vendas<small>Controle inteligente</small></span></a><div class="footer-copy" style="margin-top:13px">Organização para comprar melhor, vender com controle e entender seus resultados.</div></div><div class="footer-links"><a href="#recursos">Recursos</a><a href="#calculadora">Calculadora</a><a href="#duvidas">Dúvidas</a><a href="app.html">Acessar sistema ↗</a></div></div><div class="wrap footer-copy" style="margin-top:25px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)">© <span id="year"></span> Gestor de Vendas. Todos os direitos reservados.</div></footer>
+
+  <script>
+    // Menu compacto para telas menores.
+    const menuToggle = document.getElementById('menuToggle');
+    const navLinks = document.getElementById('navLinks');
+    menuToggle.addEventListener('click', () => {
+      const open = navLinks.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
     });
-    return Object.keys(g).map(k => [k, g[k]]).sort((a, b) => b[1].lucro - a[1].lucro);
-  };
-  const tabelaGrupo = (titulo, dados, comPedidos) => dados.length
-    ? '<table><thead><tr><th>' + titulo + '</th>' + (comPedidos ? '<th>Pedidos</th>' : '') +
-      '<th>Unidades</th><th>Receita</th><th>Lucro</th><th>Margem</th></tr></thead><tbody>' +
-      dados.map(p => '<tr><td><b>' + esc(p[0]) + '</b></td>' + (comPedidos ? '<td>' + p[1].pedidos + '</td>' : '') +
-        '<td>' + p[1].qtd + '</td><td>' + brl(p[1].receita) + '</td>' +
-        '<td class="' + cor(p[1].lucro) + '">' + brl(p[1].lucro) + '</td>' +
-        '<td>' + pct(p[1].receita ? p[1].lucro / p[1].receita * 100 : 0) + '</td></tr>').join('') +
-      '</tbody></table>'
-    : '<p class="vazio">Nenhuma venda encontrada.</p>';
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      navLinks.classList.remove('open'); menuToggle.setAttribute('aria-expanded', 'false'); menuToggle.setAttribute('aria-label', 'Abrir menu');
+    }));
 
-  $('tabelaCanal').innerHTML = tabelaGrupo('Canal', agrupar(v => v.canal), false);
-  $('tabelaCliente').innerHTML = tabelaGrupo('Cliente', agrupar(v => v.cliente || '(sem nome)'), true);
-  $('tabelaVendasFiltradas').innerHTML = tabelaVendas(vendasF, false);
-}
-function limparFiltros() {
-  ['fIni','fFim','fCliente','fProd','fCat'].forEach(i => setv(i, ''));
-  setv('fOrdem', 'lucro');
-  renderBalanco();
-}
+    // Animação de entrada ao rolar, respeitando a preferência por movimento reduzido.
+    const revealItems = document.querySelectorAll('.reveal:not(.visible)');
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+      }), { threshold: .12 });
+      revealItems.forEach(item => observer.observe(item));
+    } else revealItems.forEach(item => item.classList.add('visible'));
 
-/* ==================== PAINEL ==================== */
-function renderPainel() {
-  const todos = db.produtos.map(p => ({ p:p, b:resumo(p.id) }));
-  const t = somarResumos(todos.map(x => x.b));
-
-  const mesAtual = hoje().slice(0, 7);
-  const rm = resumoVendas(db.vendas.filter(v => v.data.slice(0, 7) === mesAtual));
-
-  $('kpis').innerHTML =
-    kpi('💸 Total gasto em produtos', mv(t.gasto)) +
-    kpi('💵 Receita bruta de vendas', mv(t.receita)) +
-    kpi('🧾 Taxas e fretes', mv(t.taxas + t.fretes)) +
-    kpi('📦 Custo dos produtos vendidos', mv(t.cmv)) +
-    kpi('✅ Lucro líquido', mv(t.lucro), cv(t.lucro)) +
-    kpi('📊 Margem líquida', mp(t.margem), cv(t.margem)) +
-    kpi('🏬 Valor parado em estoque', mv(t.valorEstoque)) +
-    kpi('🔢 Unidades em estoque', t.estoque) +
-    kpi('🚚 Unidades a caminho', t.aCaminho) +
-    kpi('📅 Receita do mês (' + rm.pedidos + ' pedidos)', mv(rm.receita)) +
-    kpi('📅 Lucro do mês', mv(rm.lucro), cv(rm.lucro));
-
-  $('btnOcultar').textContent = ocultarValores ? '🙈 Mostrar valores' : '🙈 Ocultar valores';
-
-  const ranking = todos.filter(x => x.b.qtdVendida > 0).sort((a, b) => b.b.lucro - a.b.lucro).slice(0, 5);
-  $('topProdutos').innerHTML = ranking.length
-    ? '<table><thead><tr><th>#</th><th>Produto</th><th>Vendidos</th><th>Preço un. compra</th>' +
-      '<th>Custo un. compra (R$)</th><th>Preço médio de venda</th><th>Lucro</th><th>Margem</th></tr></thead><tbody>' +
-      ranking.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.p.nome) + '</td><td>' + x.b.qtdVendida + '</td>' +
-        '<td>' + (ocultarValores ? '••••' : precoOrigTxt(x.b)) + '</td>' +
-        '<td><b>' + mv(x.b.custoMedio) + '</b></td><td>' + mv(x.b.precoMedioVenda) + '</td>' +
-        '<td class="' + cv(x.b.lucro) + '"><b>' + mv(x.b.lucro) + '</b></td>' +
-        '<td class="' + cv(x.b.margem) + '">' + mp(x.b.margem) + '</td></tr>').join('') +
-      '</tbody></table>'
-    : '<p class="vazio">Registre vendas para ver o ranking.</p>';
-
-  const pend = db.compras.filter(c => c.status === 'aguardando')
-    .sort((a, b) => String(a.dataEntrega || '9999').localeCompare(String(b.dataEntrega || '9999')));
-  $('entregasPendentes').innerHTML = pend.length
-    ? '<table><thead><tr><th>Produto</th><th>Cor</th><th>Qtd.</th><th>Cliente</th><th>Telefone</th><th>Situação</th><th>Loja</th><th></th></tr></thead><tbody>' +
-      pend.map(c => '<tr><td>' + esc(nomeProd(c.produtoId)) + '</td><td>' + tagCor(c.cor) + '</td><td>' + c.qtd + '</td>' +
-        '<td>' + (esc(c.cliente) || '<i>Estoque geral</i>') + '</td><td>' + telLink(c.telefone) + '</td>' +
-        '<td>' + situacaoEntrega(c) + '</td><td>' + esc(c.loja) + '</td>' +
-        '<td><button class="btn ok" onclick="marcarRecebido(\'' + c.id + '\')">✅ Recebido</button></td></tr>').join('') +
-      '</tbody></table>'
-    : '<p class="vazio">Nenhuma entrega pendente.</p>';
-
-  const baixo = todos.filter(x => x.p.estoqueMin > 0 && x.b.estoque <= x.p.estoqueMin);
-  $('estoqueBaixo').innerHTML = baixo.length
-    ? '<table><thead><tr><th>Produto</th><th>Estoque</th><th>A caminho</th><th>Mínimo</th><th>Situação</th><th>Vendidos</th></tr></thead><tbody>' +
-      baixo.map(x => '<tr><td>' + esc(x.p.nome) + '</td><td class="neg"><b>' + x.b.estoque + '</b></td>' +
-        '<td>' + (x.b.aCaminho || '—') + '</td><td>' + x.p.estoqueMin + '</td>' +
-        '<td><span class="tag baixo">' + (x.b.estoque === 0 ? 'Zerado'
-          : (x.b.estoque < x.p.estoqueMin ? 'Abaixo do mínimo' : 'No mínimo')) + '</span></td>' +
-        '<td>' + x.b.qtdVendida + '</td></tr>').join('') +
-      '</tbody></table>'
-    : '<p class="vazio">Nenhum produto no estoque mínimo.</p>';
-}
-
-/* ==================== SELECTS E LISTAS ==================== */
-function preencherCategorias() {
-  const cats = categoriasTodas();
-  const pc = $('pCat'), fc = $('fCat');
-  const atualP = pc.value, atualF = fc.value;
-  pc.innerHTML = cats.map(c => '<option>' + esc(c) + '</option>').join('');
-  fc.innerHTML = '<option value="">Todas as categorias</option>' + cats.map(c => '<option>' + esc(c) + '</option>').join('');
-  if (cats.indexOf(atualP) > -1) pc.value = atualP;
-  if (cats.indexOf(atualF) > -1) fc.value = atualF;
-}
-
-/* Produtos com saldo — usado na aba Vendas */
-function produtosComEstoque() {
-  const emEdicao = editVendaId ? (db.vendas.find(v => v.id === editVendaId) || {}).produtoId : null;
-  return db.produtos.filter(p => estoqueDisponivel(p.id) > 0 || p.id === emEdicao);
-}
-
-function renderSelects() {
-  const ordenados = [...db.produtos].sort((a, b) => a.nome.localeCompare(b.nome));
-  const opcoes = ordenados.map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join('');
-
-  const co = $('coProd'), atualCo = co.value;
-  co.innerHTML = opcoes || '<option value="">— Cadastre um produto —</option>';
-  if (db.produtos.some(p => p.id === atualCo)) co.value = atualCo;
-
-  /* Vendas: apenas produtos em estoque, com a quantidade ao lado */
-  const comEstoque = produtosComEstoque().sort((a, b) => a.nome.localeCompare(b.nome));
-  const v = $('vProd'), atualV = v.value;
-  v.innerHTML = comEstoque.length
-    ? comEstoque.map(p => '<option value="' + p.id + '">' + esc(p.nome) + ' — ' + estoqueDisponivel(p.id) + ' un.</option>').join('')
-    : '<option value="">— Nenhum produto em estoque —</option>';
-  if (comEstoque.some(p => p.id === atualV)) v.value = atualV;
-
-  const f = $('fProd'), atualF = f.value;
-  f.innerHTML = '<option value="">Todos os produtos</option>' + opcoes;
-  if (db.produtos.some(p => p.id === atualF)) f.value = atualF;
-
-  const unicos = arr => [...new Set(arr.filter(Boolean))].sort();
-  $('listaClientes').innerHTML = unicos(db.compras.map(c => c.cliente).concat(db.vendas.map(x => x.cliente)))
-    .map(c => '<option value="' + esc(c) + '">').join('');
-  $('listaCores').innerHTML = unicos(db.compras.map(c => c.cor)).map(c => '<option value="' + esc(c) + '">').join('');
-  $('listaProdutosNomes').innerHTML = ordenados.map(p => '<option value="' + esc(p.nome) + '">').join('');
-
-  Object.keys(combos).forEach(k => combos[k].sync());
-}
-
-function preencherPadroes() {
-  const c = db.config;
-  ['coCambio','cfCambio'].forEach(i => setv(i, c.cambio));
-  ['coIof','cfIof'].forEach(i => setv(i, c.iof));
-  ['coImp','cfImp'].forEach(i => setv(i, c.imposto));
-  ['vTaxa','cfTaxa'].forEach(i => setv(i, c.taxa));
-  setv('cfSpread', c.spread || 0);
-  setv('cfOrigem', c.origemPadrao || 'BRL');
-  setv('coOrigem', c.origemPadrao || 'BRL');
-  $('cfCambioAuto').checked = !!c.cambioAuto;
-  setv('coData', hoje()); setv('vData', hoje());
-  preencherPadroesCalc();
-}
-
-function salvarConfig() {
-  db.config = Object.assign({}, db.config, {
-    cambio:num('cfCambio'), iof:num('cfIof'), imposto:num('cfImp'), taxa:num('cfTaxa'),
-    spread:num('cfSpread'), origemPadrao:val('cfOrigem'),
-    cambioAuto:$('cfCambioAuto').checked
-  });
-  salvar();
-  preencherPadroesCalc();
-  setv('vTaxa', db.config.taxa);
-  if (!editCompraId) { setv('coCambio', db.config.cambio); setv('coIof', db.config.iof); setv('coImp', db.config.imposto); }
-  aplicarCotacao();
-  renderCotacao();
-  alert('Configurações salvas.');
-}
-
-/* ==================== BACKUP E EXPORTAÇÃO ==================== */
-function baixar(nome, conteudo, tipo) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([conteudo], { type:tipo }));
-  a.download = nome;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-}
-function exportarJSON() {
-  baixar('backup-gestor-' + hoje() + '.json', JSON.stringify(db, null, 2), 'application/json');
-}
-function importarJSON(e) {
-  const arq = e.target.files && e.target.files[0];
-  if (!arq) return;
-  const leitor = new FileReader();
-  leitor.onload = () => {
-    try {
-      const dados = JSON.parse(leitor.result);
-      if (!dados.produtos || !dados.compras || !dados.vendas) throw new Error();
-      if (!confirm('Isso vai substituir todos os dados atuais. Continuar?')) return;
-      db = migrar(dados);
-      cancelarEdicaoProduto(); cancelarEdicaoCompra(); cancelarEdicaoVenda();
-      salvar(); preencherPadroes();
-      alert('Backup restaurado.');
-    } catch (err) { alert('Arquivo de backup inválido.'); }
-  };
-  leitor.readAsText(arq);
-  e.target.value = '';
-}
-function exportarCSV() {
-  const f = v => (v || 0).toFixed(2).replace('.', ',');
-  const linhas = [['Produto','Categoria','Descrição','Qtd comprada','Gasto','Preço un. compra (moeda original)',
-    'Custo un. médio (R$)','Qtd vendida','Receita','Taxas','Fretes','Custo vendido','Lucro','Margem %',
-    'Estoque atual','A caminho','Estoque mínimo','Valor em estoque']];
-  dadosBalanco().linhas.forEach(x => linhas.push([
-    x.p.nome, x.p.categoria, x.p.descricao, x.b.qtdComprada, f(x.b.gasto), precoOrigTxt(x.b), f(x.b.custoMedio),
-    x.b.qtdVendida, f(x.b.receita), f(x.b.taxas), f(x.b.fretes), f(x.b.cmv), f(x.b.lucro), f(x.b.margem),
-    x.b.estoque, x.b.aCaminho, x.p.estoqueMin || 0, f(x.b.valorEstoque)
-  ]));
-  const csv = linhas.map(l => l.map(c => '"' + String(c === null || c === undefined ? '' : c).replace(/"/g, '""') + '"').join(';')).join('\n');
-  baixar('balanco-' + hoje() + '.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
-}
-function apagarTudo() {
-  if (!confirm('Apagar TODOS os produtos, compras e vendas? Esta ação não pode ser desfeita.')) return;
-  if (!confirm('Tem certeza? Recomendo baixar um backup antes.')) return;
-  db = novoBanco();
-  db.sugeridosV3 = true;
-  cancelarEdicaoProduto(); cancelarEdicaoCompra(); cancelarEdicaoVenda();
-  salvar(); preencherPadroes();
-}
-
-/* ==================== RENDER GERAL ==================== */
-function renderTudo() {
-  preencherCategorias(); renderSelects(); renderLotes(); renderProdutos(); renderCompras();
-  renderVendas(); renderBalanco(); renderPainel();
-}
-
-/* ==================== EVENTOS ==================== */
-['coQtd','coPreco','coCambio','coIof','coImp','coOutros'].forEach(i => $(i).addEventListener('input', previewCompra));
-$('coOrigem').addEventListener('change', () => { ajustarOrigemCompra(); previewCompra(); });
-$('cMoeda').addEventListener('change', ajustarOrigemCalc);
-$('coEntrega').addEventListener('change', () => { if (val('coEntrega') > hoje()) setv('coStatus', 'aguardando'); });
-$('coCliente').addEventListener('change', () => { if (!val('coTelefone')) setv('coTelefone', buscarTelefone(val('coCliente'))); });
-$('vCliente').addEventListener('change', () => { if (!val('vTelefone')) setv('vTelefone', buscarTelefone(val('vCliente'))); });
-$('cNome').addEventListener('change', () => {
-  const p = db.produtos.find(x => x.nome === val('cNome'));
-  if (p && p.precoRef && !num('cBr')) setv('cBr', p.precoRef);
-});
-['vQtd','vPreco','vTaxa','vFrete'].forEach(i => $(i).addEventListener('input', previewVenda));
-$('vProd').addEventListener('change', () => {
-  const p = produto(val('vProd'));
-  if (p && p.precoRef) setv('vPreco', p.precoRef);
-  setv('vCliente', ''); setv('vTelefone', '');
-  renderLotes(); aoTrocarLote(); salvarRascunho();
-});
-$('vLote').addEventListener('change', aoTrocarLote);
-$('buscaCompras').addEventListener('input', renderCompras);
-$('buscaVendas').addEventListener('input', renderVendas);
-['fIni','fFim','fCliente','fProd','fCat','fOrdem'].forEach(i => {
-  $(i).addEventListener('input', renderBalanco);
-  $(i).addEventListener('change', renderBalanco);
-});
-Object.keys(CAMPOS_RASCUNHO).forEach(f => CAMPOS_RASCUNHO[f].forEach(id => {
-  $(id).addEventListener('input', salvarRascunho);
-  $(id).addEventListener('change', salvarRascunho);
-}));
-$('lgSenha').addEventListener('keydown', e => { if (e.key === 'Enter') fazerLogin('entrar'); });
-$('lgEmail').addEventListener('keydown', e => { if (e.key === 'Enter') $('lgSenha').focus(); });
-
-/* ==================== EXPOSTO PARA O MÓDULO FIREBASE ==================== */
-window.GV = {
-  iniciarApp: iniciarApp,
-  receberRemoto: receberRemoto,
-  mostrarLogin: mostrarLogin,
-  mostrarCarregando: mostrarCarregando,
-  erroFatal: erroFatal,
-  statusSalvamento: statusSalvamento,
-  obterDb: () => db,
-  novoBanco: novoBanco,
-  atualizarBotaoTema: atualizarBotaoTema
-};
-
-/* ==================== INÍCIO ==================== */
-criarBusca('coProd', '🔎 Produto (digite a letra)...');
-criarBusca('vProd', '🔎 Produto em estoque...');
-criarBusca('fProd', '🔎 Filtrar produto...');
-atualizarBotaoTema();
-
-if (firebaseConfigurado()) {
-  mostrarCarregando('Conectando...');
-  /* O módulo Firebase (abaixo) assume o controle. Se ele não carregar: */
-  setTimeout(() => {
-    if (MODO === 'carregando') {
-      erroFatal('Não foi possível carregar o sistema de login. Verifique sua conexão com a internet.');
-    }
-  }, 12000);
-} else {
-  const local = carregarLocal();
-  iniciarApp(local, null);
-}
-</script>
-
-<script type="module">
-/* ==========================================================================
-   FIREBASE — login e sincronização na nuvem
-   Não precisa alterar nada aqui.
-   ========================================================================== */
-const cfg = window.FIREBASE_CONFIG || {};
-
-if (!cfg.apiKey || String(cfg.apiKey).indexOf('COLE_AQUI') >= 0) {
-  console.info('Firebase não configurado. Rodando em modo local.');
-} else {
-  try {
-    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-    const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-            signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut, setPersistence,
-            browserLocalPersistence } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
-    const { getFirestore, doc, setDoc, onSnapshot, serverTimestamp } =
-      await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-
-    const app = initializeApp(cfg);
-    const auth = getAuth(app);
-    const firestore = getFirestore(app);
-    const google = new GoogleAuthProvider();
-
-    let uid = null, refDoc = null, unsub = null;
-    let timer = null, pendente = false, ultimoJson = '', iniciado = false;
-
-    const GV = window.GV;
-
-    async function gravar() {
-      if (!uid || !refDoc) return;
-      pendente = false;
-      GV.statusSalvamento('pendente');
-      try {
-        const dados = GV.obterDb();
-        ultimoJson = JSON.stringify(dados);
-        await setDoc(refDoc, { dados: dados, atualizado: serverTimestamp() });
-        GV.statusSalvamento('ok');
-      } catch (e) {
-        if (e && (e.code === 'permission-denied' || e.code === 'unauthenticated')) {
-          GV.statusSalvamento('erro', 'Sem permissão. Verifique as regras do Firestore.');
-          return;
-        }
-        GV.statusSalvamento(navigator.onLine ? 'erro' : 'offline', e && e.message);
-        if (navigator.onLine) timer = setTimeout(gravar, 5000);
-      }
-    }
-
-    function salvarNuvem(agora) {
-      if (!uid) return;
-      clearTimeout(timer);
-      pendente = true;
-      if (agora) gravar();
-      else timer = setTimeout(gravar, 800);
-    }
-
-    window.nuvemSalvar = salvarNuvem;
-    window.nuvemPendente = () => pendente;
-
-    window.acoesLogin = {
-      entrar: (email, senha) => signInWithEmailAndPassword(auth, email, senha),
-      criar: (email, senha) => createUserWithEmailAndPassword(auth, email, senha),
-      google: () => signInWithPopup(auth, google),
-      recuperar: email => sendPasswordResetEmail(auth, email),
-      sair: () => signOut(auth)
-    };
-
-    window.addEventListener('online', () => { if (uid) { GV.statusSalvamento('pendente'); salvarNuvem(true); } });
-    window.addEventListener('offline', () => GV.statusSalvamento('offline'));
-
-    onAuthStateChanged(auth, user => {
-      if (unsub) { unsub(); unsub = null; }
-      if (!user) {
-        uid = null; refDoc = null; pendente = false; ultimoJson = ''; iniciado = false;
-        clearTimeout(timer);
-        GV.mostrarLogin();
-        return;
-      }
-      uid = user.uid;
-      refDoc = doc(firestore, 'usuarios', uid);
-      GV.mostrarCarregando('Carregando seus dados...');
-
-      unsub = onSnapshot(refDoc, snap => {
-        try {
-          if (!snap.exists()) {
-            if (!iniciado) {
-              iniciado = true;
-              GV.iniciarApp(GV.novoBanco(), user, { novo: true });
-              salvarNuvem(true);
-            }
-            return;
-          }
-          const dados = snap.data().dados;
-          if (!dados) return;
-          const json = JSON.stringify(dados);
-          if (json === ultimoJson) { GV.statusSalvamento('ok'); return; }
-          ultimoJson = json;
-          if (!iniciado) { iniciado = true; GV.iniciarApp(dados, user); }
-          else GV.receberRemoto(dados);
-        } catch (e) {
-          GV.erroFatal('Erro ao ler os dados da nuvem: ' + (e && e.message ? e.message : e));
-        }
-      }, err => {
-        GV.erroFatal('Sem permissão para acessar os dados. Confira as regras do Firestore (tutorial, Passo 1.5). Detalhe: ' + (err && err.message));
+    // FAQ acessível: apenas um item aberto por vez.
+    document.querySelectorAll('.faq-question').forEach(button => button.addEventListener('click', () => {
+      const current = button.closest('.faq-item');
+      document.querySelectorAll('.faq-item').forEach(item => {
+        const isCurrent = item === current;
+        item.classList.toggle('open', isCurrent && !current.classList.contains('open'));
+        item.querySelector('.faq-question').setAttribute('aria-expanded', String(isCurrent && !current.classList.contains('open')));
       });
-    }, err => {
-      GV.erroFatal('Falha ao conectar no Firebase: ' + (err && err.message ? err.message : err));
-    });
+    }));
 
-    try { await setPersistence(auth, browserLocalPersistence); } catch (e) {}
-
-  } catch (e) {
-    console.error(e);
-    if (window.GV) {
-      window.GV.erroFatal('Não foi possível iniciar o Firebase. Verifique se os dados de configuração estão corretos. Detalhe: ' + (e && e.message ? e.message : e));
+    // Simulador: mesma lógica de custo e lucro utilizada pelo sistema original.
+    const ids = ['currency','quantity','purchase','sale','exchange','iof','importTax','extra','fee','shipping'];
+    const el = id => document.getElementById(id);
+    const number = id => {
+      const n = Number.parseFloat(el(id).value);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const formatBRL = value => value.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+    const setText = (id, value) => { el(id).textContent = value; };
+    function updateCalculator(){
+      const usd = el('currency').value === 'USD';
+      document.querySelectorAll('.usd-only').forEach(field => field.hidden = !usd);
+      setText('purchasePrefix', usd ? 'US$' : 'R$');
+      const qty = Math.max(1, Math.floor(number('quantity')) || 1);
+      const purchase = Math.max(0, number('purchase'));
+      const sale = Math.max(0, number('sale'));
+      const exchange = usd ? Math.max(0, number('exchange')) : 1;
+      const base = purchase * exchange;
+      const iof = usd ? Math.max(0, number('iof')) : 0;
+      const importTax = usd ? Math.max(0, number('importTax')) : 0;
+      const extra = Math.max(0, number('extra'));
+      const unitCost = base + base * iof / 100 + base * importTax / 100 + extra;
+      const feePct = Math.max(0, number('fee'));
+      const feeValue = sale * feePct / 100;
+      const shipping = Math.max(0, number('shipping'));
+      const unitProfit = sale - feeValue - shipping - unitCost;
+      const margin = sale > 0 ? unitProfit / sale * 100 : 0;
+      const totalProfit = unitProfit * qty;
+      setText('profitUnit', formatBRL(unitProfit));
+      setText('marginValue', `${margin.toFixed(1).replace('.', ',')}%`);
+      setText('profitTotal', formatBRL(totalProfit));
+      setText('unitCost', formatBRL(unitCost));
+      setText('feeValue', formatBRL(feeValue));
+      el('profitUnit').style.color = unitProfit >= 0 ? '#243719' : '#a43d32';
+      setText('resultMessage', unitProfit >= 0 ? 'Depois do custo, da taxa do canal e do frete informado.' : 'Com estes valores, a operação apresenta prejuízo estimado.');
+      setText('calcFoot', `Investimento estimado no lote: ${formatBRL(unitCost * qty)} · Resultado projetado para ${qty} unidade(s).`);
     }
-  }
-}
-</script>
-
+    ids.forEach(id => el(id).addEventListener('input', updateCalculator));
+    el('currency').addEventListener('change', updateCalculator);
+    updateCalculator();
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
 </body>
 </html>
